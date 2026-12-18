@@ -73,7 +73,7 @@ if [[ "$INSTALL_UDEV" -eq 1 && -f "${SRC_DIR}/90-tuf-controls.rules" ]]; then
     echo "Installing udev rules to /etc/udev/rules.d/90-tuf-controls.rules (sudo required)..."
     sudo install -Dm644 "${SRC_DIR}/90-tuf-controls.rules" /etc/udev/rules.d/90-tuf-controls.rules
     sudo udevadm control --reload-rules
-    sudo udevadm trigger --subsystem-match=power_supply --subsystem-match=leds --subsystem-match=firmware-attributes --subsystem-match=platform || true
+    sudo udevadm trigger --subsystem-match=power_supply --subsystem-match=leds --subsystem-match=firmware-attributes --subsystem-match=platform --subsystem-match=input || true
 fi
 
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then

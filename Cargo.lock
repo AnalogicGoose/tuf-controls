@@ -3867,7 +3867,7 @@ dependencies = [
 
 [[package]]
 name = "tuf-controls-cli"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "clap",
  "tuf-controls-core",
@@ -3877,7 +3877,7 @@ dependencies = [
 
 [[package]]
 name = "tuf-controls-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -3885,7 +3885,7 @@ dependencies = [
 
 [[package]]
 name = "tuf-controls-gui"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "clap",
  "iced",
@@ -3897,7 +3897,7 @@ dependencies = [
 
 [[package]]
 name = "tuf-controls-tui"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ratatui",
  "tuf-controls-core",

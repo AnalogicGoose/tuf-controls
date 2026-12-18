@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AnalogicGoose/tuf-controls/releases/tag/v0.1.1"><img src="https://img.shields.io/github/v/release/AnalogicGoose/tuf-controls?style=flat-square&color=45A7F5" alt="Latest Release"></a>
+  <a href="https://github.com/AnalogicGoose/tuf-controls/releases/tag/v0.1.2"><img src="https://img.shields.io/github/v/release/AnalogicGoose/tuf-controls?style=flat-square&color=45A7F5" alt="Latest Release"></a>
   <a href="https://github.com/AnalogicGoose/tuf-controls/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AnalogicGoose/tuf-controls/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status"></a>
   <img src="https://img.shields.io/badge/license-MIT-66C28A?style=flat-square" alt="License: MIT">
   <img src="https://img.shields.io/badge/platform-Linux%20(Wayland%20%26%20X11)-E6A94D?style=flat-square" alt="Platform: Linux Wayland & X11">
@@ -48,7 +48,7 @@ Switching performance modes, capping your battery at 80%, toggling keyboard RGB,
 
 `tuf-controls` puts every hardware rule and safety guardrail in one small Rust library (`tuf-controls-core`) and serves it through three thin shells — a **desktop GUI with tray**, an **interactive TUI**, and a **scriptable CLI** — designed to work on **any Linux desktop or window manager** across Wayland and X11.
 
-> **Honest status (`v0.1.1`):** Released and daily-driven on **Fedora 45 (KDE Plasma Wayland)** on an **ASUS TUF Gaming F15 (`FX507ZI4`, Intel Iris Xe + RTX 4070 Mobile)**. Hardware paths are discovered dynamically so other ASUS TUF/ROG laptops and distros (Ubuntu, Debian, Arch, Hyprland, Sway, GNOME, XFCE) should work — broader community hardware reports are very welcome.
+> **Honest status (`v0.1.2`):** Released and daily-driven on **Fedora 45 (KDE Plasma Wayland)** on an **ASUS TUF Gaming F15 (`FX507ZI4`, Intel Iris Xe + RTX 4070 Mobile)**. Hardware paths are discovered dynamically so other ASUS TUF/ROG laptops and distros (Ubuntu, Debian, Arch, Hyprland, Sway, GNOME, XFCE) should work — broader community hardware reports are very welcome.
 
 ---
 
@@ -89,6 +89,7 @@ Switching performance modes, capping your battery at 80%, toggling keyboard RGB,
 | **Keyboard & TUF RGB** | Brightness (`0–3`) plus RGB mode (`Static`, `Breathe`, `Color Cycle`, `Strobe`), color, and speed | PowerDevil / UPower / sysfs + `xyz.ljones.Asusd` Aura D-Bus & `kbd_rgb_mode` |
 | **Battery Charge Limit** | Clamp charge cap between `60–100%` with automatic peripheral battery filtering (`scope == "Device"`) | `charge_control_end_threshold` + UPower / PowerDevil / `asusctl` sync |
 | **Smart Updates & Autostart** | Opt-in GitHub Release check across CLI, TUI, and GUI; self-updates `~/.local/bin` with SHA-256 verification and defers `.rpm`/`.deb` installs to `dnf`/`apt` | GitHub Releases API + `curl`/`wget` + `sha256sum` + XDG autostart |
+| **Armoury Crate Hotkey** | Dedicated Armoury Crate / ROG button toggles the GUI window on any DE/WM (Wayland & X11) | Pure-Rust `evdev` listener on `Asus WMI hotkeys` & ASUS HID devices (`KEY_PROG1`/`KEY_PROG3`/`KEY_F15`) |
 
 ---
 
@@ -112,14 +113,14 @@ To remove a user-local install later: `bash uninstall.sh`.
 
 ### Option 2 — Native `.rpm` & `.deb` Packages *(with udev rules bundled)*
 
-Download the latest packages from **[GitHub Releases (`v0.1.1`)](https://github.com/AnalogicGoose/tuf-controls/releases/tag/v0.1.1)**:
+Download the latest packages from **[GitHub Releases (`v0.1.2`)](https://github.com/AnalogicGoose/tuf-controls/releases/tag/v0.1.2)**:
 
 ```bash
 # Fedora / RHEL / openSUSE
-sudo dnf install ./tuf-controls-0.1.1-1.x86_64.rpm
+sudo dnf install ./tuf-controls-0.1.2-1.x86_64.rpm
 
 # Ubuntu / Debian / Pop!_OS / Linux Mint
-sudo apt install ./tuf-controls_0.1.1-1_amd64.deb
+sudo apt install ./tuf-controls_0.1.2-1_amd64.deb
 ```
 
 Both packages install `/usr/bin/tuf-controls`, `/usr/bin/tuf-controls-gui`, the SVG icon, `.desktop` entry, and `/usr/lib/udev/rules.d/90-tuf-controls.rules`, then reload udev rules automatically. A Fedora COPR spec file is also available at [`packaging/tuf-controls.spec`](packaging/tuf-controls.spec).
@@ -192,6 +193,7 @@ tuf-controls reboot                  # Clean reboot via systemctl / loginctl
 | `U` | Check for / open update modal (TUI) |
 | `R` | Open reboot confirmation modal |
 | `q` / `Esc` | Quit (TUI / standalone GUI) or hide to tray |
+| `Armoury Crate / ROG` | Toggle desktop GUI window open/closed from anywhere (via `evdev`) |
 
 </details>
 
