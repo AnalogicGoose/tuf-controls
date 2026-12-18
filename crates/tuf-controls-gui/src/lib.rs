@@ -14,12 +14,12 @@ use tokio::signal::unix::{SignalKind, signal};
 use tuf_controls_core::battery;
 use tuf_controls_core::error::HardwareError;
 use tuf_controls_core::gpu::{self, GpuMode};
-use tuf_controls_core::keyboard as core_kbd;
+use tuf_controls_core::keyboard::{self as core_kbd, RgbState};
 use tuf_controls_core::power;
 use tuf_controls_core::profile::{self, PerformanceProfile};
 
 use crate::state::{
-    GuiState, HardwareSnapshot, Message, RGB_PRESETS, ToastKind, TrayCommand, TrayHandle,
+    GuiState, HardwareSnapshot, Message, RGB_SWATCHES, ToastKind, TrayCommand, TrayHandle,
     clamp_battery_limit,
 };
 use crate::tray::TufTray;
@@ -46,9 +46,9 @@ fn title(state: &GuiState, _window: window::Id) -> String {
         .as_ref()
         .is_some_and(|g| g.pending_reboot)
     {
-        "tuf-controls · Reboot Pending".to_string()
+        format!("tuf-controls — {} (Reboot Pending)", state.laptop_model)
     } else {
-        "tuf-controls".to_string()
+        format!("tuf-controls — {}", state.laptop_model)
     }
 }
 
@@ -58,8 +58,8 @@ fn theme(_state: &GuiState, _window: window::Id) -> Theme {
 
 fn dashboard_window_settings() -> window::Settings {
     window::Settings {
-        size: Size::new(470.0, 660.0),
-        min_size: Some(Size::new(430.0, 600.0)),
+        size: Size::new(400.0, 480.0),
+        min_size: Some(Size::new(370.0, 440.0)),
         resizable: true,
         exit_on_close_request: false,
         icon: icon::window_icon(),
@@ -168,14 +168,6 @@ fn update(state: &mut GuiState, message: Message) -> Task<Message> {
             }
             sync_tray_task(state)
         }
-        Message::HideToTray => {
-            if state.tray_active {
-                let close_task = close_dashboard(state);
-                Task::batch([close_task, sync_tray_task(state)])
-            } else {
-                Task::none()
-            }
-        }
         Message::SignalReceived | Message::QuitRequested => shutdown_and_exit(state),
         Message::ShutdownComplete => iced::exit(),
 
@@ -221,8 +213,8 @@ fn update(state: &mut GuiState, message: Message) -> Task<Message> {
             },
             Message::ProfileSet,
         ),
-        Message::ProfileSet(Ok(target)) => {
-            state.set_toast(ToastKind::Success, format!("Mode switched to {target}"));
+        Message::ProfileSet(Ok(_target)) => {
+            state.toast = None;
             poll_snapshot_task()
         }
         Message::ProfileSet(Err(err)) => {
@@ -283,12 +275,9 @@ fn update(state: &mut GuiState, message: Message) -> Task<Message> {
             apply_battery_limit_task(state, next)
         }
         Message::SetBatteryLimit(target) => apply_battery_limit_task(state, target),
-        Message::BatteryLimitSet(Ok(limit)) => {
+        Message::BatteryLimitSet(Ok(_limit)) => {
             state.pending_battery_limit = None;
-            state.set_toast(
-                ToastKind::Success,
-                format!("Battery charge limit set to {limit}%"),
-            );
+            state.toast = None;
             poll_snapshot_task()
         }
         Message::BatteryLimitSet(Err(err)) => {
@@ -310,11 +299,8 @@ fn update(state: &mut GuiState, message: Message) -> Task<Message> {
             }
             apply_kbd_brightness_task(state, next)
         }
-        Message::KbdBrightnessSet(Ok((level, max))) => {
-            state.set_toast(
-                ToastKind::Success,
-                format!("Keyboard brightness: {level}/{max}"),
-            );
+        Message::KbdBrightnessSet(Ok(_)) => {
+            state.toast = None;
             poll_snapshot_task()
         }
         Message::KbdBrightnessSet(Err(err)) => {
@@ -322,18 +308,39 @@ fn update(state: &mut GuiState, message: Message) -> Task<Message> {
             Task::none()
         }
 
-        Message::ApplyRgbPreset(idx) => apply_rgb_preset_task(state, idx),
-        Message::CycleRgbPreset => {
-            let idx = state.rgb_preset_index;
-            state.rgb_preset_index = (idx + 1) % RGB_PRESETS.len();
-            apply_rgb_preset_task(state, idx)
+        Message::ToggleColorPicker => {
+            state.color_picker_open = !state.color_picker_open;
+            Task::none()
         }
-        Message::RgbPresetApplied(Ok((name, rgb_state))) => {
+        Message::SetRgbMode(mode) => {
+            let mut next = state.effective_rgb_or_default();
+            next.mode = mode;
+            apply_rgb_task(next)
+        }
+        Message::SetRgbColor(color) => {
+            state.color_picker_open = false;
+            let mut next = state.effective_rgb_or_default();
+            next.color = color;
+            apply_rgb_task(next)
+        }
+        Message::SetRgbSpeed(speed) => {
+            let mut next = state.effective_rgb_or_default();
+            next.speed = speed;
+            apply_rgb_task(next)
+        }
+        Message::CycleRgbColor => {
+            let idx = state.swatch_index;
+            state.swatch_index = (idx + 1) % RGB_SWATCHES.len();
+            let mut next = state.effective_rgb_or_default();
+            next.color = RGB_SWATCHES[idx].1;
+            apply_rgb_task(next)
+        }
+        Message::RgbUpdated(Ok(rgb_state)) => {
             state.last_rgb = Some(rgb_state);
-            state.set_toast(ToastKind::Success, format!("Keyboard RGB: {name}"));
+            state.toast = None;
             poll_snapshot_task()
         }
-        Message::RgbPresetApplied(Err(err)) => {
+        Message::RgbUpdated(Err(err)) => {
             state.set_toast(ToastKind::Error, err);
             Task::none()
         }
@@ -442,32 +449,18 @@ fn apply_kbd_brightness_task(state: &mut GuiState, level: u8) -> Task<Message> {
     )
 }
 
-fn apply_rgb_preset_task(state: &mut GuiState, idx: usize) -> Task<Message> {
-    let Some(preset) = RGB_PRESETS.get(idx).copied() else {
-        return Task::none();
-    };
-    state.rgb_preset_index = (idx + 1) % RGB_PRESETS.len();
-
+fn apply_rgb_task(next: RgbState) -> Task<Message> {
     Task::perform(
         async move {
             tokio::task::spawn_blocking(move || {
-                core_kbd::set_rgb(preset.mode, preset.color, preset.speed, true)
+                core_kbd::set_rgb(next.mode, next.color, next.speed, true)
             })
             .await
             .map_err(|e| e.to_string())?
-            .map(|()| {
-                (
-                    preset.name,
-                    core_kbd::RgbState {
-                        mode: preset.mode,
-                        color: preset.color,
-                        speed: preset.speed,
-                    },
-                )
-            })
+            .map(|()| next)
             .map_err(|e| e.to_string())
         },
-        Message::RgbPresetApplied,
+        Message::RgbUpdated,
     )
 }
 
@@ -505,7 +498,8 @@ fn handle_key_event(state: &mut GuiState, event: keyboard::Event) -> Task<Messag
     match key {
         Key::Named(keyboard::key::Named::Escape) => {
             if state.tray_active {
-                update(state, Message::HideToTray)
+                let close_task = close_dashboard(state);
+                Task::batch([close_task, sync_tray_task(state)])
             } else {
                 shutdown_and_exit(state)
             }
@@ -519,7 +513,8 @@ fn handle_key_event(state: &mut GuiState, event: keyboard::Event) -> Task<Messag
         Key::Character(c) => match c.as_str() {
             "q" => {
                 if state.tray_active {
-                    update(state, Message::HideToTray)
+                    let close_task = close_dashboard(state);
+                    Task::batch([close_task, sync_tray_task(state)])
                 } else {
                     shutdown_and_exit(state)
                 }
@@ -539,7 +534,7 @@ fn handle_key_event(state: &mut GuiState, event: keyboard::Event) -> Task<Messag
             "+" | "=" => update(state, Message::AdjustBatteryLimit(5)),
             "[" => update(state, Message::AdjustKbdBrightness(-1)),
             "]" => update(state, Message::AdjustKbdBrightness(1)),
-            "g" => update(state, Message::CycleRgbPreset),
+            "g" => update(state, Message::CycleRgbColor),
             _ => Task::none(),
         },
         _ => Task::none(),

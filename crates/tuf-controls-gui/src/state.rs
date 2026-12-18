@@ -1,4 +1,5 @@
 use std::fmt;
+use std::fs;
 use std::path::Path;
 
 use iced::window;
@@ -7,6 +8,84 @@ use tuf_controls_core::gpu::{self, DgpuPowerState, GpuChangeOutcome, GpuMode, Gp
 use tuf_controls_core::keyboard::{self, KeyboardStatus, RgbColor, RgbMode, RgbSpeed, RgbState};
 use tuf_controls_core::profile::{self, PerformanceProfile};
 use tuf_controls_core::sensors::{self, SensorSnapshot};
+
+pub const DMI_PRODUCT_NAME_PATH: &str = "/sys/devices/virtual/dmi/id/product_name";
+
+pub const RGB_MODES: [RgbMode; 4] = [
+    RgbMode::Static,
+    RgbMode::Breathe,
+    RgbMode::Cycle,
+    RgbMode::Strobe,
+];
+
+pub const RGB_SPEEDS: [RgbSpeed; 3] = [RgbSpeed::Slow, RgbSpeed::Medium, RgbSpeed::Fast];
+
+pub const RGB_SWATCHES: &[(&str, RgbColor)] = &[
+    (
+        "White",
+        RgbColor {
+            r: 255,
+            g: 255,
+            b: 255,
+        },
+    ),
+    (
+        "Red",
+        RgbColor {
+            r: 255,
+            g: 42,
+            b: 42,
+        },
+    ),
+    (
+        "Orange",
+        RgbColor {
+            r: 255,
+            g: 122,
+            b: 0,
+        },
+    ),
+    (
+        "Yellow",
+        RgbColor {
+            r: 255,
+            g: 204,
+            b: 0,
+        },
+    ),
+    (
+        "Green",
+        RgbColor {
+            r: 34,
+            g: 197,
+            b: 94,
+        },
+    ),
+    (
+        "Cyan",
+        RgbColor {
+            r: 0,
+            g: 212,
+            b: 255,
+        },
+    ),
+    (
+        "Blue",
+        RgbColor {
+            r: 69,
+            g: 167,
+            b: 245,
+        },
+    ),
+    (
+        "Purple",
+        RgbColor {
+            r: 155,
+            g: 107,
+            b: 255,
+        },
+    ),
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GuiOptions {
@@ -83,62 +162,6 @@ pub struct Toast {
     pub message: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RgbPreset {
-    pub name: &'static str,
-    pub short_label: &'static str,
-    pub mode: RgbMode,
-    pub color: RgbColor,
-    pub speed: RgbSpeed,
-}
-
-pub const RGB_PRESETS: &[RgbPreset] = &[
-    RgbPreset {
-        name: "Goose Blue",
-        short_label: "Blue",
-        mode: RgbMode::Static,
-        color: RgbColor {
-            r: 78,
-            g: 176,
-            b: 255,
-        },
-        speed: RgbSpeed::Medium,
-    },
-    RgbPreset {
-        name: "Goose Violet",
-        short_label: "Violet",
-        mode: RgbMode::Static,
-        color: RgbColor {
-            r: 169,
-            g: 162,
-            b: 255,
-        },
-        speed: RgbSpeed::Medium,
-    },
-    RgbPreset {
-        name: "Goose Breathe",
-        short_label: "Breathe",
-        mode: RgbMode::Breathe,
-        color: RgbColor {
-            r: 78,
-            g: 176,
-            b: 255,
-        },
-        speed: RgbSpeed::Slow,
-    },
-    RgbPreset {
-        name: "Color Cycle",
-        short_label: "Cycle",
-        mode: RgbMode::Cycle,
-        color: RgbColor {
-            r: 78,
-            g: 176,
-            b: 255,
-        },
-        speed: RgbSpeed::Medium,
-    },
-];
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TraySummary {
     pub profile: Option<PerformanceProfile>,
@@ -181,7 +204,6 @@ pub enum Message {
     WindowOpened(window::Id),
     WindowCloseRequested(window::Id),
     WindowClosed(window::Id),
-    HideToTray,
     SignalReceived,
     QuitRequested,
     ShutdownComplete,
@@ -213,9 +235,12 @@ pub enum Message {
     AdjustKbdBrightness(i8),
     KbdBrightnessSet(Result<(u8, u8), String>),
 
-    ApplyRgbPreset(usize),
-    CycleRgbPreset,
-    RgbPresetApplied(Result<(&'static str, RgbState), String>),
+    SetRgbMode(RgbMode),
+    SetRgbColor(RgbColor),
+    SetRgbSpeed(RgbSpeed),
+    ToggleColorPicker,
+    CycleRgbColor,
+    RgbUpdated(Result<RgbState, String>),
 
     RequestRebootModal(String),
     CancelReboot,
@@ -227,6 +252,7 @@ pub enum Message {
 
 pub struct GuiState {
     pub options: GuiOptions,
+    pub laptop_model: String,
     pub snapshot: HardwareSnapshot,
     pub window_id: Option<window::Id>,
     pub tray_handle: Option<TrayHandle>,
@@ -236,7 +262,8 @@ pub struct GuiState {
     pub confirm_reboot: Option<String>,
     pub pending_battery_limit: Option<u8>,
     pub gpu_switching: bool,
-    pub rgb_preset_index: usize,
+    pub color_picker_open: bool,
+    pub swatch_index: usize,
     pub last_rgb: Option<RgbState>,
     pub quitting: bool,
 }
@@ -245,6 +272,7 @@ impl GuiState {
     pub fn new(options: GuiOptions) -> Self {
         Self {
             options,
+            laptop_model: read_laptop_model_from(Path::new(DMI_PRODUCT_NAME_PATH)),
             snapshot: HardwareSnapshot::empty(),
             window_id: None,
             tray_handle: None,
@@ -254,7 +282,8 @@ impl GuiState {
             confirm_reboot: None,
             pending_battery_limit: None,
             gpu_switching: false,
-            rgb_preset_index: 0,
+            color_picker_open: false,
+            swatch_index: 0,
             last_rgb: None,
             quitting: false,
         }
@@ -265,6 +294,14 @@ impl GuiState {
             .keyboard
             .and_then(|k| k.active_rgb)
             .or(self.last_rgb)
+    }
+
+    pub fn effective_rgb_or_default(&self) -> RgbState {
+        self.active_rgb().unwrap_or(RgbState {
+            mode: RgbMode::Static,
+            color: RGB_SWATCHES[0].1,
+            speed: RgbSpeed::Medium,
+        })
     }
 
     pub fn effective_battery_limit(&self) -> Option<u8> {
@@ -331,13 +368,13 @@ impl GuiState {
                 true
             }
             Ok(GpuChangeOutcome::Applied) => {
-                self.set_toast(ToastKind::Success, format!("GPU switched to {target}"));
+                self.toast = None;
                 true
             }
             Ok(GpuChangeOutcome::LogoutRequired) => {
                 self.set_toast(
                     ToastKind::Warning,
-                    format!("GPU -> {target} accepted: log out & back in to complete"),
+                    format!("GPU -> {target}: log out and back in to complete"),
                 );
                 true
             }
@@ -353,6 +390,22 @@ impl GuiState {
             }
         }
     }
+}
+
+pub fn read_laptop_model_from(path: &Path) -> String {
+    let Ok(raw) = fs::read_to_string(path) else {
+        return "ASUS Laptop".to_string();
+    };
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return "ASUS Laptop".to_string();
+    }
+    trimmed
+        .split('_')
+        .next()
+        .unwrap_or(trimmed)
+        .trim()
+        .to_string()
 }
 
 pub fn clamp_battery_limit(current: u8, delta: i8) -> u8 {
@@ -398,7 +451,7 @@ mod tests {
         assert_eq!(state.toast.as_ref().unwrap().kind, ToastKind::Info);
 
         assert!(state.apply_gpu_outcome(GpuMode::Eco, Ok(GpuChangeOutcome::Applied)));
-        assert_eq!(state.toast.as_ref().unwrap().kind, ToastKind::Success);
+        assert!(state.toast.is_none());
 
         assert!(state.apply_gpu_outcome(GpuMode::Standard, Ok(GpuChangeOutcome::LogoutRequired)));
         assert_eq!(state.toast.as_ref().unwrap().kind, ToastKind::Warning);
@@ -424,7 +477,19 @@ mod tests {
     }
 
     #[test]
-    fn rgb_presets_list_is_non_empty() {
-        assert!(!RGB_PRESETS.is_empty());
+    fn reads_and_cleans_dmi_laptop_model() {
+        let path = std::env::temp_dir().join("tuf_controls_test_dmi_model");
+        fs::write(&path, "ASUS TUF Gaming F15 FX507ZI4_FX507ZI\n").unwrap();
+        assert_eq!(
+            read_laptop_model_from(&path),
+            "ASUS TUF Gaming F15 FX507ZI4"
+        );
+        let _ = fs::remove_file(&path);
+        assert_eq!(read_laptop_model_from(&path), "ASUS Laptop");
+    }
+
+    #[test]
+    fn rgb_swatches_are_non_empty() {
+        assert!(!RGB_SWATCHES.is_empty());
     }
 }

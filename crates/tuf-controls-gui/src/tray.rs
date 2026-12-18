@@ -226,11 +226,11 @@ pub fn toggle_label(window_open: bool) -> &'static str {
 
 pub fn accent_for_summary(summary: &TraySummary) -> [u8; 3] {
     if summary.pending_reboot {
-        icon::GOOSE_VIOLET_RGB
-    } else if summary.cpu_temp_tenths.is_some_and(|t| t >= 800) {
-        icon::GOOSE_ROSE_RGB
+        icon::WARNING_AMBER_RGB
+    } else if summary.cpu_temp_tenths.is_some_and(|t| t >= 850) {
+        icon::ERROR_RED_RGB
     } else {
-        icon::GOOSE_BLUE_RGB
+        icon::ACCENT_BLUE_RGB
     }
 }
 
@@ -304,11 +304,11 @@ mod tests {
         summary.pending_reboot = true;
         let (title, _) = format_tooltip(&summary);
         assert!(title.contains("[Reboot Pending]"));
-        assert_eq!(accent_for_summary(&summary), icon::GOOSE_VIOLET_RGB);
+        assert_eq!(accent_for_summary(&summary), icon::WARNING_AMBER_RGB);
 
         summary.pending_reboot = false;
-        summary.cpu_temp_tenths = Some(820);
-        assert_eq!(accent_for_summary(&summary), icon::GOOSE_ROSE_RGB);
+        summary.cpu_temp_tenths = Some(860);
+        assert_eq!(accent_for_summary(&summary), icon::ERROR_RED_RGB);
     }
 
     #[test]

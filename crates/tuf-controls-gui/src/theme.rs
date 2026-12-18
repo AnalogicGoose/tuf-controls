@@ -1,33 +1,34 @@
+use iced::overlay::menu;
 use iced::theme::Palette;
-use iced::widget::{button, container, slider};
+use iced::widget::{button, container, pick_list, slider};
 use iced::{Background, Border, Color, Shadow, Theme};
 
-pub const BG: Color = Color::from_rgb8(11, 16, 32); // #0B1020
-pub const SURFACE: Color = Color::from_rgb8(30, 41, 59); // #1E293B
-pub const SURFACE_HOVER: Color = Color::from_rgb8(38, 53, 77); // #26354D
-pub const RIM: Color = Color::from_rgb8(51, 65, 85); // #334155
-pub const GOOSE_BLUE: Color = Color::from_rgb8(78, 176, 255); // #4EB0FF
-pub const GOOSE_BLUE_TINT: Color = Color::from_rgba(78.0 / 255.0, 176.0 / 255.0, 1.0, 0.13);
-pub const GOOSE_VIOLET: Color = Color::from_rgb8(169, 162, 255); // #A9A2FF
-pub const GOOSE_VIOLET_TINT: Color = Color::from_rgba(169.0 / 255.0, 162.0 / 255.0, 1.0, 0.14);
-pub const GOOSE_ROSE: Color = Color::from_rgb8(233, 163, 196); // #E9A3C4
-pub const GOOSE_ROSE_TINT: Color =
-    Color::from_rgba(233.0 / 255.0, 163.0 / 255.0, 196.0 / 255.0, 0.14);
-pub const TEXT: Color = Color::from_rgb8(248, 250, 252); // #F8FAFC
-pub const MUTED: Color = Color::from_rgb8(148, 163, 184); // #94A3B8
-pub const SUCCESS: Color = Color::from_rgb8(74, 222, 128); // #4ADE80
-pub const BACKDROP: Color = Color::from_rgba(4.0 / 255.0, 8.0 / 255.0, 18.0 / 255.0, 0.78);
+pub const BG: Color = Color::from_rgb8(28, 28, 28); // #1C1C1C
+pub const TILE: Color = Color::from_rgb8(44, 44, 44); // #2C2C2C
+pub const TILE_HOVER: Color = Color::from_rgb8(54, 54, 54); // #363636
+pub const TILE_PRESSED: Color = Color::from_rgb8(36, 36, 36); // #242424
+pub const MENU_BG: Color = Color::from_rgb8(38, 38, 38); // #262626
+pub const BORDER: Color = Color::from_rgb8(58, 58, 58); // #3A3A3A
+pub const ACCENT: Color = Color::from_rgb8(69, 167, 245); // #45A7F5
+pub const TEXT: Color = Color::from_rgb8(240, 240, 240); // #F0F0F0
+pub const TEXT_SECONDARY: Color = Color::from_rgb8(200, 200, 200); // #C8C8C8
+pub const MUTED: Color = Color::from_rgb8(138, 138, 138); // #8A8A8A
+pub const WARNING: Color = Color::from_rgb8(230, 169, 77); // #E6A94D
+pub const ERROR: Color = Color::from_rgb8(229, 107, 111); // #E56B6F
+pub const SUCCESS: Color = Color::from_rgb8(102, 194, 138); // #66C28A
+pub const SLIDER_TRACK: Color = Color::from_rgb8(74, 74, 74); // #4A4A4A
+pub const BACKDROP: Color = Color::from_rgba(0.0, 0.0, 0.0, 0.65);
 
 pub fn app_theme() -> Theme {
     Theme::custom(
-        "AnalogicGoose".to_string(),
+        "G-Helper Dark".to_string(),
         Palette {
             background: BG,
             text: TEXT,
-            primary: GOOSE_BLUE,
+            primary: ACCENT,
             success: SUCCESS,
-            warning: GOOSE_VIOLET,
-            danger: GOOSE_ROSE,
+            warning: WARNING,
+            danger: ERROR,
         },
     )
 }
@@ -36,71 +37,6 @@ pub fn canvas_container(_theme: &Theme) -> container::Style {
     container::Style {
         background: Some(Background::Color(BG)),
         text_color: Some(TEXT),
-        ..Default::default()
-    }
-}
-
-pub fn header_card_container(_theme: &Theme) -> container::Style {
-    container::Style {
-        background: Some(Background::Color(SURFACE)),
-        border: Border {
-            color: GOOSE_BLUE,
-            width: 1.5,
-            radius: 12.0.into(),
-        },
-        text_color: Some(TEXT),
-        ..Default::default()
-    }
-}
-
-pub fn card_container(_theme: &Theme) -> container::Style {
-    container::Style {
-        background: Some(Background::Color(SURFACE)),
-        border: Border {
-            color: RIM,
-            width: 1.0,
-            radius: 12.0.into(),
-        },
-        text_color: Some(TEXT),
-        ..Default::default()
-    }
-}
-
-pub fn badge_container(_theme: &Theme) -> container::Style {
-    container::Style {
-        background: Some(Background::Color(GOOSE_BLUE_TINT)),
-        border: Border {
-            color: GOOSE_BLUE,
-            width: 1.0,
-            radius: 6.0.into(),
-        },
-        text_color: Some(GOOSE_BLUE),
-        ..Default::default()
-    }
-}
-
-pub fn brand_pill_container(_theme: &Theme) -> container::Style {
-    container::Style {
-        background: Some(Background::Color(GOOSE_BLUE)),
-        border: Border {
-            color: GOOSE_BLUE,
-            width: 0.0,
-            radius: 6.0.into(),
-        },
-        text_color: Some(BG),
-        ..Default::default()
-    }
-}
-
-pub fn pending_badge_container(_theme: &Theme) -> container::Style {
-    container::Style {
-        background: Some(Background::Color(GOOSE_VIOLET_TINT)),
-        border: Border {
-            color: GOOSE_VIOLET,
-            width: 1.0,
-            radius: 6.0.into(),
-        },
-        text_color: Some(GOOSE_VIOLET),
         ..Default::default()
     }
 }
@@ -114,16 +50,16 @@ pub fn modal_backdrop(_theme: &Theme) -> container::Style {
 
 pub fn modal_card(_theme: &Theme) -> container::Style {
     container::Style {
-        background: Some(Background::Color(BG)),
+        background: Some(Background::Color(Color::from_rgb8(36, 36, 36))),
         border: Border {
-            color: GOOSE_VIOLET,
-            width: 1.5,
-            radius: 14.0.into(),
+            color: Color::from_rgb8(66, 66, 66),
+            width: 1.0,
+            radius: 8.0.into(),
         },
         shadow: Shadow {
             color: Color::from_rgba(0.0, 0.0, 0.0, 0.55),
-            offset: iced::Vector::new(0.0, 10.0),
-            blur_radius: 28.0,
+            offset: iced::Vector::new(0.0, 8.0),
+            blur_radius: 24.0,
         },
         text_color: Some(TEXT),
         ..Default::default()
@@ -132,24 +68,20 @@ pub fn modal_card(_theme: &Theme) -> container::Style {
 
 pub fn tile_button(active: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
     move |_theme, status| {
-        let (bg, border_color, border_width, text_color) = if active {
-            let bg = match status {
-                button::Status::Hovered | button::Status::Pressed => {
-                    Color::from_rgba(78.0 / 255.0, 176.0 / 255.0, 1.0, 0.20)
-                }
-                _ => GOOSE_BLUE_TINT,
-            };
-            (bg, GOOSE_BLUE, 2.0, TEXT)
+        let bg = match status {
+            button::Status::Hovered => TILE_HOVER,
+            button::Status::Pressed => TILE_PRESSED,
+            _ => TILE,
+        };
+
+        let (border_color, border_width, text_color) = if active {
+            (ACCENT, 2.0, TEXT)
         } else {
-            let bg = match status {
-                button::Status::Hovered | button::Status::Pressed => SURFACE_HOVER,
-                _ => BG,
-            };
             let border = match status {
-                button::Status::Hovered => GOOSE_BLUE,
-                _ => RIM,
+                button::Status::Hovered => Color::from_rgb8(82, 82, 82),
+                _ => BORDER,
             };
-            (bg, border, 1.0, MUTED)
+            (border, 1.0, TEXT_SECONDARY)
         };
 
         button::Style {
@@ -158,32 +90,47 @@ pub fn tile_button(active: bool) -> impl Fn(&Theme, button::Status) -> button::S
             border: Border {
                 color: border_color,
                 width: border_width,
-                radius: 10.0.into(),
+                radius: 5.0.into(),
             },
             ..Default::default()
         }
     }
 }
 
-pub fn segmented_button(active: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
+pub fn flat_button(_theme: &Theme, status: button::Status) -> button::Style {
+    let (bg, border_color) = match status {
+        button::Status::Hovered => (TILE_HOVER, Color::from_rgb8(76, 76, 76)),
+        button::Status::Pressed => (TILE_PRESSED, BORDER),
+        _ => (TILE, BORDER),
+    };
+
+    button::Style {
+        background: Some(Background::Color(bg)),
+        text_color: TEXT,
+        border: Border {
+            color: border_color,
+            width: 1.0,
+            radius: 5.0.into(),
+        },
+        ..Default::default()
+    }
+}
+
+pub fn brightness_button(active: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
     move |_theme, status| {
-        let (bg, border_color, text_color) = if active {
-            (GOOSE_BLUE_TINT, GOOSE_BLUE, TEXT)
-        } else {
-            let bg = match status {
-                button::Status::Hovered | button::Status::Pressed => SURFACE_HOVER,
-                _ => BG,
-            };
-            (bg, RIM, MUTED)
+        let bg = match status {
+            button::Status::Hovered => TILE_HOVER,
+            button::Status::Pressed => TILE_PRESSED,
+            _ => TILE,
         };
 
         button::Style {
             background: Some(Background::Color(bg)),
-            text_color,
+            text_color: if active { TEXT } else { TEXT_SECONDARY },
             border: Border {
-                color: border_color,
+                color: if active { ACCENT } else { BORDER },
                 width: if active { 1.5 } else { 1.0 },
-                radius: 8.0.into(),
+                radius: 4.0.into(),
             },
             ..Default::default()
         }
@@ -192,78 +139,82 @@ pub fn segmented_button(active: bool) -> impl Fn(&Theme, button::Status) -> butt
 
 pub fn primary_button(_theme: &Theme, status: button::Status) -> button::Style {
     let bg = match status {
-        button::Status::Hovered => Color::from_rgb8(105, 190, 255),
-        button::Status::Pressed => Color::from_rgb8(58, 155, 235),
-        _ => GOOSE_BLUE,
+        button::Status::Hovered => Color::from_rgb8(92, 180, 248),
+        button::Status::Pressed => Color::from_rgb8(54, 148, 224),
+        _ => ACCENT,
     };
+
     button::Style {
         background: Some(Background::Color(bg)),
-        text_color: BG,
+        text_color: Color::from_rgb8(20, 20, 20),
         border: Border {
-            color: GOOSE_BLUE,
+            color: ACCENT,
             width: 0.0,
-            radius: 8.0.into(),
+            radius: 5.0.into(),
         },
         ..Default::default()
     }
 }
 
-pub fn secondary_button(_theme: &Theme, status: button::Status) -> button::Style {
+pub fn mode_pick_list(_theme: &Theme, status: pick_list::Status) -> pick_list::Style {
     let (bg, border_color) = match status {
-        button::Status::Hovered | button::Status::Pressed => (SURFACE_HOVER, GOOSE_BLUE),
-        _ => (BG, RIM),
+        pick_list::Status::Hovered => (TILE_HOVER, Color::from_rgb8(76, 76, 76)),
+        pick_list::Status::Opened { .. } => (TILE, ACCENT),
+        _ => (TILE, BORDER),
     };
-    button::Style {
-        background: Some(Background::Color(bg)),
+
+    pick_list::Style {
         text_color: TEXT,
+        placeholder_color: MUTED,
+        handle_color: TEXT_SECONDARY,
+        background: Background::Color(bg),
         border: Border {
             color: border_color,
             width: 1.0,
-            radius: 8.0.into(),
+            radius: 5.0.into(),
         },
-        ..Default::default()
     }
 }
 
-pub fn danger_button(_theme: &Theme, status: button::Status) -> button::Style {
-    let bg = match status {
-        button::Status::Hovered | button::Status::Pressed => {
-            Color::from_rgba(233.0 / 255.0, 163.0 / 255.0, 196.0 / 255.0, 0.24)
-        }
-        _ => GOOSE_ROSE_TINT,
-    };
-    button::Style {
-        background: Some(Background::Color(bg)),
-        text_color: GOOSE_ROSE,
+pub fn mode_pick_list_menu(_theme: &Theme) -> menu::Style {
+    menu::Style {
+        background: Background::Color(MENU_BG),
         border: Border {
-            color: GOOSE_ROSE,
+            color: Color::from_rgb8(66, 66, 66),
             width: 1.0,
-            radius: 8.0.into(),
+            radius: 5.0.into(),
         },
-        ..Default::default()
+        text_color: TEXT,
+        selected_text_color: TEXT,
+        selected_background: Background::Color(TILE_HOVER),
+        shadow: Shadow {
+            color: Color::from_rgba(0.0, 0.0, 0.0, 0.45),
+            offset: iced::Vector::new(0.0, 4.0),
+            blur_radius: 12.0,
+        },
     }
 }
 
 pub fn battery_slider(_theme: &Theme, status: slider::Status) -> slider::Style {
-    let handle_bg = match status {
-        slider::Status::Hovered | slider::Status::Dragged => TEXT,
-        slider::Status::Active => GOOSE_BLUE,
+    let handle_color = match status {
+        slider::Status::Hovered | slider::Status::Dragged => Color::from_rgb8(96, 184, 250),
+        slider::Status::Active => ACCENT,
     };
 
     slider::Style {
         rail: slider::Rail {
-            backgrounds: (Background::Color(GOOSE_BLUE), Background::Color(RIM)),
-            width: 6.0,
+            backgrounds: (Background::Color(ACCENT), Background::Color(SLIDER_TRACK)),
+            width: 4.0,
             border: Border {
-                radius: 3.0.into(),
+                radius: 2.0.into(),
                 ..Default::default()
             },
         },
         handle: slider::Handle {
-            shape: slider::HandleShape::Circle { radius: 8.0 },
-            background: Background::Color(handle_bg),
-            border_width: 2.0,
-            border_color: TEXT,
+            shape: slider::HandleShape::Circle { radius: 7.0 },
+            background: Background::Color(handle_color),
+            border_width: 0.0,
+            border_color: Color::TRANSPARENT,
         },
     }
 }
