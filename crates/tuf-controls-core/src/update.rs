@@ -89,6 +89,13 @@ impl fmt::Display for SemVer {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InstallMethod {
+    UserLocal,
+    Rpm,
+    Deb,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReleaseAsset {
     pub name: String,
@@ -102,6 +109,8 @@ pub struct ReleaseInfo {
     pub html_url: String,
     pub notes: String,
     pub archive_asset: Option<ReleaseAsset>,
+    pub rpm_asset: Option<ReleaseAsset>,
+    pub deb_asset: Option<ReleaseAsset>,
     pub checksums_asset: Option<ReleaseAsset>,
 }
 
@@ -113,7 +122,7 @@ pub enum UpdateStatus {
     },
     UpdateAvailable {
         current: SemVer,
-        release: ReleaseInfo,
+        release: Box<ReleaseInfo>,
     },
 }
 
@@ -189,6 +198,29 @@ pub fn parse_release_json(json: &str, arch: &str) -> Result<ReleaseInfo, Hardwar
             download_url: a.browser_download_url.clone(),
         });
 
+    let rpm_asset = dto
+        .assets
+        .iter()
+        .find(|a| a.name.ends_with(".rpm") && a.name.contains(arch))
+        .map(|a| ReleaseAsset {
+            name: a.name.clone(),
+            download_url: a.browser_download_url.clone(),
+        });
+
+    let deb_arch = match arch {
+        "x86_64" => "amd64",
+        "aarch64" => "arm64",
+        other => other,
+    };
+    let deb_asset = dto
+        .assets
+        .iter()
+        .find(|a| a.name.ends_with(".deb") && (a.name.contains(deb_arch) || a.name.contains(arch)))
+        .map(|a| ReleaseAsset {
+            name: a.name.clone(),
+            download_url: a.browser_download_url.clone(),
+        });
+
     let checksums_asset = dto
         .assets
         .iter()
@@ -204,13 +236,52 @@ pub fn parse_release_json(json: &str, arch: &str) -> Result<ReleaseInfo, Hardwar
         html_url: dto.html_url,
         notes: dto.body.trim().to_string(),
         archive_asset,
+        rpm_asset,
+        deb_asset,
         checksums_asset,
     })
 }
 
+pub fn detect_install_method() -> InstallMethod {
+    match std::env::current_exe() {
+        Ok(exe) => detect_install_method_for(&exe),
+        Err(_) => InstallMethod::UserLocal,
+    }
+}
+
+pub fn detect_install_method_for(exe: &Path) -> InstallMethod {
+    let is_system_prefix = exe.starts_with("/usr") || exe.starts_with("/opt");
+    if !is_system_prefix {
+        return InstallMethod::UserLocal;
+    }
+
+    if Command::new("rpm")
+        .args(["-qf"])
+        .arg(exe)
+        .output()
+        .is_ok_and(|out| out.status.success())
+    {
+        return InstallMethod::Rpm;
+    }
+
+    if Command::new("dpkg")
+        .args(["-S"])
+        .arg(exe)
+        .output()
+        .is_ok_and(|out| out.status.success())
+    {
+        return InstallMethod::Deb;
+    }
+
+    InstallMethod::UserLocal
+}
+
 pub fn evaluate_release(current: SemVer, release: ReleaseInfo) -> UpdateStatus {
     if release.version > current {
-        UpdateStatus::UpdateAvailable { current, release }
+        UpdateStatus::UpdateAvailable {
+            current,
+            release: Box::new(release),
+        }
     } else {
         UpdateStatus::UpToDate {
             current,
@@ -446,6 +517,34 @@ fn find_file_recursive(root: &Path, target_name: &str) -> Option<PathBuf> {
 }
 
 pub fn install_release(release: &ReleaseInfo) -> Result<InstallOutcome, HardwareError> {
+    match detect_install_method() {
+        InstallMethod::Rpm => {
+            let url = release
+                .rpm_asset
+                .as_ref()
+                .map(|a| a.download_url.clone())
+                .unwrap_or_else(|| release.html_url.clone());
+            return Ok(InstallOutcome::ManualRequired {
+                version: release.version.clone(),
+                release_url: url,
+                reason: "Installed via RPM — update with `sudo dnf upgrade tuf-controls` or install the new .rpm package.".to_string(),
+            });
+        }
+        InstallMethod::Deb => {
+            let url = release
+                .deb_asset
+                .as_ref()
+                .map(|a| a.download_url.clone())
+                .unwrap_or_else(|| release.html_url.clone());
+            return Ok(InstallOutcome::ManualRequired {
+                version: release.version.clone(),
+                release_url: url,
+                reason: "Installed via DEB/APT — update with `sudo apt upgrade tuf-controls` or install the new .deb package.".to_string(),
+            });
+        }
+        InstallMethod::UserLocal => {}
+    }
+
     let Some(asset) = &release.archive_asset else {
         return Ok(InstallOutcome::ManualRequired {
             version: release.version.clone(),
@@ -615,6 +714,14 @@ mod tests {
                     "browser_download_url": "https://example.com/x86_64.tar.gz"
                 },
                 {
+                    "name": "tuf-controls-0.2.0-1.x86_64.rpm",
+                    "browser_download_url": "https://example.com/tuf-controls.rpm"
+                },
+                {
+                    "name": "tuf-controls_0.2.0-1_amd64.deb",
+                    "browser_download_url": "https://example.com/tuf-controls.deb"
+                },
+                {
                     "name": "SHA256SUMS.txt",
                     "browser_download_url": "https://example.com/SHA256SUMS.txt"
                 }
@@ -628,8 +735,24 @@ mod tests {
             "tuf-controls-linux-x86_64.tar.gz"
         );
         assert_eq!(
+            release.rpm_asset.as_ref().unwrap().name,
+            "tuf-controls-0.2.0-1.x86_64.rpm"
+        );
+        assert_eq!(
+            release.deb_asset.as_ref().unwrap().name,
+            "tuf-controls_0.2.0-1_amd64.deb"
+        );
+        assert_eq!(
             release.checksums_asset.as_ref().unwrap().name,
             "SHA256SUMS.txt"
+        );
+    }
+
+    #[test]
+    fn user_local_paths_always_detect_as_user_local() {
+        assert_eq!(
+            detect_install_method_for(Path::new("/home/user/.local/bin/tuf-controls")),
+            InstallMethod::UserLocal
         );
     }
 
@@ -641,6 +764,8 @@ mod tests {
             html_url: "https://example.com".to_string(),
             notes: String::new(),
             archive_asset: None,
+            rpm_asset: None,
+            deb_asset: None,
             checksums_asset: None,
         };
 

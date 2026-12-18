@@ -275,6 +275,8 @@ pub enum Message {
     UpdateInstallFinished(Result<InstallOutcome, String>),
     RestartApp,
 
+    ToggleRunOnStartup(bool),
+
     KeyPressed(iced::keyboard::Event),
 }
 
@@ -291,6 +293,7 @@ pub struct GuiState {
     pub available_update: Option<ReleaseInfo>,
     pub update_modal: Option<UpdateModalState>,
     pub checking_update: bool,
+    pub run_on_startup: bool,
     pub pending_battery_limit: Option<u8>,
     pub gpu_switching: bool,
     pub color_picker_open: bool,
@@ -314,6 +317,7 @@ impl GuiState {
             available_update: None,
             update_modal: None,
             checking_update: false,
+            run_on_startup: crate::autostart::is_enabled(),
             pending_battery_limit: None,
             gpu_switching: false,
             color_picker_open: false,

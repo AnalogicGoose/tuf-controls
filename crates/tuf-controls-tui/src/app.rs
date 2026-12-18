@@ -287,9 +287,9 @@ impl App {
         match result {
             Ok(UpdateStatus::UpdateAvailable { release, .. }) => {
                 let ver = release.version.clone();
-                self.available_update = Some(release.clone());
+                self.available_update = Some((*release).clone());
                 if manual {
-                    self.open_update_modal(release);
+                    self.open_update_modal(*release);
                 } else {
                     self.set_toast(
                         ToastKind::Info,
@@ -389,6 +389,8 @@ mod tests {
             html_url: "https://example.com".to_string(),
             notes: "Bugfixes".to_string(),
             archive_asset: None,
+            rpm_asset: None,
+            deb_asset: None,
             checksums_asset: None,
         };
 
@@ -396,7 +398,7 @@ mod tests {
             false,
             Ok(UpdateStatus::UpdateAvailable {
                 current: "0.1.0".parse().unwrap(),
-                release: release.clone(),
+                release: Box::new(release.clone()),
             }),
         );
         assert!(app.available_update.is_some());

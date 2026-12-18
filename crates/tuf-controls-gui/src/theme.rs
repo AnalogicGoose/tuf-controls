@@ -1,6 +1,6 @@
 use iced::overlay::menu;
 use iced::theme::Palette;
-use iced::widget::{button, container, pick_list, slider};
+use iced::widget::{button, checkbox, container, pick_list, slider};
 use iced::{Background, Border, Color, Shadow, Theme};
 
 pub const BG: Color = Color::from_rgb8(28, 28, 28); // #1C1C1C
@@ -192,6 +192,35 @@ pub fn mode_pick_list_menu(_theme: &Theme) -> menu::Style {
             offset: iced::Vector::new(0.0, 4.0),
             blur_radius: 12.0,
         },
+    }
+}
+
+pub fn ghelper_checkbox(_theme: &Theme, status: checkbox::Status) -> checkbox::Style {
+    let is_checked = match status {
+        checkbox::Status::Active { is_checked }
+        | checkbox::Status::Hovered { is_checked }
+        | checkbox::Status::Disabled { is_checked } => is_checked,
+    };
+
+    let (bg, border_color) = if is_checked {
+        (ACCENT, ACCENT)
+    } else {
+        let bg = match status {
+            checkbox::Status::Hovered { .. } => TILE_HOVER,
+            _ => TILE,
+        };
+        (bg, BORDER)
+    };
+
+    checkbox::Style {
+        background: Background::Color(bg),
+        icon_color: Color::from_rgb8(20, 20, 20),
+        border: Border {
+            color: border_color,
+            width: 1.0,
+            radius: 3.0.into(),
+        },
+        text_color: Some(TEXT_SECONDARY),
     }
 }
 

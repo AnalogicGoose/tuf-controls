@@ -1,0 +1,28 @@
+# tuf-controls udev rules for non-root access to ASUS hardware controls
+# Installed to /usr/lib/udev/rules.d/90-tuf-controls.rules (RPM/DEB)
+# or /etc/udev/rules.d/90-tuf-controls.rules (install.sh --udev)
+
+# Battery charge limit
+SUBSYSTEM=="power_supply", ATTR{type}=="Battery", \
+  RUN+="/bin/sh -c '[ -f $sys$devpath/charge_control_end_threshold ] && chmod 0666 $sys$devpath/charge_control_end_threshold'"
+
+# ACPI platform_profile (Silent / Balanced / Turbo)
+ACTION=="add|change", SUBSYSTEM=="acpi", \
+  RUN+="/bin/sh -c '[ -f /sys/firmware/acpi/platform_profile ] && chmod 0666 /sys/firmware/acpi/platform_profile'"
+
+SUBSYSTEM=="cpu", ACTION=="add", \
+  RUN+="/bin/sh -c '[ -f /sys/firmware/acpi/platform_profile ] && chmod 0666 /sys/firmware/acpi/platform_profile'"
+
+SUBSYSTEM=="platform", DRIVER=="asus-nb-wmi", \
+  RUN+="/bin/sh -c '[ -f /sys/firmware/acpi/platform_profile ] && chmod 0666 /sys/firmware/acpi/platform_profile'"
+
+# ASUS firmware-attributes (asus-armoury: gpu_mux_mode, dgpu_disable, etc.)
+ACTION=="add|change", SUBSYSTEM=="firmware-attributes", \
+  RUN+="/bin/sh -c 'for f in /sys/class/firmware-attributes/asus-armoury/attributes/*/current_value; do [ -f \"$$f\" ] && chmod 0666 \"$$f\"; done'"
+
+ACTION=="add|change", SUBSYSTEM=="module", KERNEL=="asus_armoury", \
+  RUN+="/bin/sh -c 'sleep 1; for f in /sys/class/firmware-attributes/asus-armoury/attributes/*/current_value; do [ -f \"$$f\" ] && chmod 0666 \"$$f\"; done'"
+
+# ASUS keyboard backlight and TUF RGB
+SUBSYSTEM=="leds", KERNEL=="asus::kbd_backlight*", \
+  RUN+="/bin/sh -c 'chmod 0666 /sys/class/leds/%k/brightness 2>/dev/null; [ -f /sys/class/leds/%k/kbd_rgb_mode ] && chmod 0666 /sys/class/leds/%k/kbd_rgb_mode; [ -f /sys/class/leds/%k/kbd_rgb_state ] && chmod 0666 /sys/class/leds/%k/kbd_rgb_state'"
