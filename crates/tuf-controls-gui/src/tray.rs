@@ -37,7 +37,8 @@ impl ksni::Tray for TufTray {
     }
 
     fn icon_pixmap(&self) -> Vec<ksni::Icon> {
-        vec![icon::argb_icon(32, accent_for_summary(&self.summary))]
+        let accent = accent_for_summary(&self.summary);
+        vec![icon::argb_icon(32, accent), icon::argb_icon(64, accent)]
     }
 
     fn tool_tip(&self) -> ksni::ToolTip {
