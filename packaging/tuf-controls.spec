@@ -1,5 +1,5 @@
 Name:           tuf-controls
-Version:        0.1.0
+Version:        0.1.1
 Release:        1%{?dist}
 Summary:        Minimalistic Linux hardware control for ASUS laptops (CLI, TUI, GUI)
 
@@ -55,5 +55,9 @@ fi
 %{_udevrulesdir}/90-tuf-controls.rules
 
 %changelog
+* Fri Dec 18 2026 Bismarck Flores <bismarckf555@gmail.com> - 0.1.1-1
+- Render exact banner SVG logo for window, XDG, and HiDPI tray icons via resvg
+- Add public README and theme-aware SVG showcase assets
+
 * Fri Dec 18 2026 Bismarck Flores <bismarckf555@gmail.com> - 0.1.0-1
 - Initial release with CLI, TUI, iced desktop GUI, ksni tray, and udev rules

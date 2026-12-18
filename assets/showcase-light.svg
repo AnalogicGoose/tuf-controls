@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-label="tuf-controls Desktop GUI and CLI preview">
+  <!-- Outer Theme Canvas -->
+  <rect x="0" y="0" width="1200" height="520" rx="16" fill="#F6F8FA" stroke="#D0D7DE" stroke-width="1.5"/>
+
+  <!-- Subtle Label Above Windows -->
+  <text x="48" y="34" fill="#57606A" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" letter-spacing="1.2">DESKTOP GUI  (ICED + TINY-SKIA + KSNI TRAY)</text>
+  <text x="492" y="34" fill="#57606A" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" letter-spacing="1.2">CLI &amp; INTERACTIVE TUI  (CLAP + RATATUI)</text>
+
+  <!-- ================= LEFT: tuf-controls-gui window ================= -->
+  <g transform="translate(48, 48)">
+    <!-- Window Shell -->
+    <rect x="0" y="0" width="400" height="444" rx="10" fill="#1C1C1C" stroke="#363636" stroke-width="1.5"/>
+    <!-- Titlebar -->
+    <path d="M 0 10 Q 0 0 10 0 L 390 0 Q 400 0 400 10 L 400 34 L 0 34 Z" fill="#252525"/>
+    <line x1="0" y1="34" x2="400" y2="34" stroke="#333333" stroke-width="1"/>
+    <!-- Tiny App Icon in Titlebar -->
+    <g transform="translate(12, 8) scale(0.14)">
+      <rect x="8" y="8" width="112" height="112" rx="26" fill="#1E1E1E" stroke="#3A3A3A" stroke-width="6"/>
+      <path d="M 32 84 A 40 40 0 1 1 96 84" fill="none" stroke="#353535" stroke-width="12" stroke-linecap="round"/>
+      <path d="M 32 84 A 40 40 0 0 1 94 42" fill="none" stroke="#45A7F5" stroke-width="12" stroke-linecap="round"/>
+      <line x1="64" y1="68" x2="88" y2="44" stroke="#F0F0F0" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="64" cy="68" r="9" fill="#F0F0F0"/>
+    </g>
+    <text x="36" y="21" fill="#E6E6E6" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5" font-weight="500">tuf-controls &#8212; ASUS TUF Gaming F15 FX507ZI4</text>
+    <!-- Window Controls -->
+    <line x1="378" y1="12" x2="388" y2="22" stroke="#9A9A9A" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="388" y1="12" x2="378" y2="22" stroke="#9A9A9A" stroke-width="1.4" stroke-linecap="round"/>
+
+    <!-- Section 1: Performance Mode -->
+    <g transform="translate(16, 50)">
+      <path d="m7 9 3-3" stroke="#F0F0F0" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M1.5 12A6.5 6.5 0 1 1 12.5 12" fill="none" stroke="#F0F0F0" stroke-width="1.4" stroke-linecap="round"/>
+      <text x="20" y="11" fill="#F0F0F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="500">Mode: Balanced</text>
+      <text x="368" y="11" text-anchor="end" fill="#A0A0A0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11">CPU: 47&#176;C Fan: 2500RPM</text>
+
+      <!-- Tiles -->
+      <rect x="0" y="22" width="117" height="58" rx="5" fill="#2C2C2C" stroke="#3A3A3A" stroke-width="1"/>
+      <text x="58" y="65" text-anchor="middle" fill="#C8C8C8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Silent</text>
+      <circle cx="58" cy="40" r="7" fill="none" stroke="#C8C8C8" stroke-width="1.4"/>
+
+      <rect x="125" y="22" width="118" height="58" rx="5" fill="#2C2C2C" stroke="#45A7F5" stroke-width="2"/>
+      <text x="184" y="65" text-anchor="middle" fill="#F0F0F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="600">Balanced</text>
+      <circle cx="184" cy="40" r="7" fill="none" stroke="#F0F0F0" stroke-width="1.5"/>
+      <line x1="184" y1="40" x2="189" y2="35" stroke="#F0F0F0" stroke-width="1.5" stroke-linecap="round"/>
+
+      <rect x="251" y="22" width="117" height="58" rx="5" fill="#2C2C2C" stroke="#3A3A3A" stroke-width="1"/>
+      <text x="309" y="65" text-anchor="middle" fill="#C8C8C8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Turbo</text>
+      <path d="M309 32 L314 44 L309 42 L304 44 Z" fill="none" stroke="#C8C8C8" stroke-width="1.4" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Section 2: GPU Mode -->
+    <g transform="translate(16, 148)">
+      <rect x="1" y="2" width="12" height="8" rx="1.5" fill="none" stroke="#F0F0F0" stroke-width="1.3"/>
+      <circle cx="5" cy="6" r="1.4" fill="none" stroke="#F0F0F0" stroke-width="1"/>
+      <text x="20" y="11" fill="#F0F0F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="500">GPU Mode: Standard</text>
+      <text x="368" y="11" text-anchor="end" fill="#8A8A8A" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11">GPU: Sleeping Fan: 2800RPM</text>
+
+      <rect x="0" y="22" width="117" height="58" rx="5" fill="#2C2C2C" stroke="#3A3A3A" stroke-width="1"/>
+      <text x="58" y="65" text-anchor="middle" fill="#C8C8C8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Eco</text>
+      <path d="M53 45 C53 35 63 34 65 34 C65 44 59 47 53 45 Z" fill="none" stroke="#C8C8C8" stroke-width="1.4"/>
+
+      <rect x="125" y="22" width="118" height="58" rx="5" fill="#2C2C2C" stroke="#45A7F5" stroke-width="2"/>
+      <text x="184" y="65" text-anchor="middle" fill="#F0F0F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="600">Standard</text>
+      <circle cx="184" cy="40" r="3" fill="none" stroke="#F0F0F0" stroke-width="1.5"/>
+      <line x1="184" y1="31" x2="184" y2="34" stroke="#F0F0F0" stroke-width="1.4"/>
+      <line x1="184" y1="46" x2="184" y2="49" stroke="#F0F0F0" stroke-width="1.4"/>
+      <line x1="175" y1="40" x2="178" y2="40" stroke="#F0F0F0" stroke-width="1.4"/>
+      <line x1="190" y1="40" x2="193" y2="40" stroke="#F0F0F0" stroke-width="1.4"/>
+
+      <rect x="251" y="22" width="117" height="58" rx="5" fill="#2C2C2C" stroke="#3A3A3A" stroke-width="1"/>
+      <text x="309" y="65" text-anchor="middle" fill="#C8C8C8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Ultimate</text>
+      <rect x="301" y="34" width="16" height="12" rx="2.5" fill="none" stroke="#C8C8C8" stroke-width="1.4"/>
+    </g>
+
+    <!-- Section 3: Laptop Keyboard -->
+    <g transform="translate(16, 246)">
+      <rect x="1" y="2" width="13" height="9" rx="1.5" fill="none" stroke="#F0F0F0" stroke-width="1.3"/>
+      <text x="20" y="11" fill="#F0F0F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="500">Laptop Keyboard</text>
+
+      <!-- Brightness Chips -->
+      <rect x="242" y="-3" width="34" height="21" rx="4" fill="#2C2C2C" stroke="#3A3A3A" stroke-width="1"/>
+      <text x="259" y="11" text-anchor="middle" fill="#C8C8C8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5">Off</text>
+      <rect x="281" y="-3" width="25" height="21" rx="4" fill="#2C2C2C" stroke="#3A3A3A" stroke-width="1"/>
+      <text x="293" y="11" text-anchor="middle" fill="#C8C8C8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5">1</text>
+      <rect x="311" y="-3" width="25" height="21" rx="4" fill="#2C2C2C" stroke="#45A7F5" stroke-width="1.5"/>
+      <text x="323" y="11" text-anchor="middle" fill="#F0F0F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5">2</text>
+      <rect x="341" y="-3" width="27" height="21" rx="4" fill="#2C2C2C" stroke="#3A3A3A" stroke-width="1"/>
+      <text x="354" y="11" text-anchor="middle" fill="#C8C8C8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5">3</text>
+
+      <!-- Mode / Color / Speed -->
+      <rect x="0" y="26" width="117" height="30" rx="5" fill="#2C2C2C" stroke="#3A3A3A" stroke-width="1"/>
+      <text x="10" y="45" fill="#F0F0F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Static</text>
+      <path d="M100 42 L104 46 L108 42" fill="none" stroke="#B0B0B0" stroke-width="1.3"/>
+
+      <rect x="125" y="26" width="118" height="30" rx="5" fill="#2C2C2C" stroke="#3A3A3A" stroke-width="1"/>
+      <text x="135" y="45" fill="#F0F0F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Color</text>
+      <rect x="219" y="34" width="14" height="14" rx="2" fill="#45A7F5" stroke="#5A5A5A" stroke-width="1"/>
+
+      <rect x="251" y="26" width="117" height="30" rx="5" fill="#2C2C2C" stroke="#3A3A3A" stroke-width="1"/>
+      <text x="261" y="45" fill="#F0F0F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Medium</text>
+      <path d="M351 42 L355 46 L359 42" fill="none" stroke="#B0B0B0" stroke-width="1.3"/>
+    </g>
+
+    <!-- Section 4: Battery Charge Limit -->
+    <g transform="translate(16, 318)">
+      <rect x="1" y="2" width="12" height="8" rx="1.5" fill="none" stroke="#F0F0F0" stroke-width="1.3"/>
+      <line x1="15" y1="4.5" x2="15" y2="7.5" stroke="#F0F0F0" stroke-width="1.4"/>
+      <text x="22" y="10" fill="#F0F0F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="500">Battery Charge Limit: 80%</text>
+      <text x="368" y="10" text-anchor="end" fill="#C8C8C8" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11">Not charging: 80%</text>
+
+      <!-- Slider -->
+      <rect x="0" y="28" width="312" height="4" rx="2" fill="#4A4A4A"/>
+      <rect x="0" y="28" width="156" height="4" rx="2" fill="#45A7F5"/>
+      <circle cx="156" cy="30" r="7" fill="#45A7F5"/>
+      <rect x="322" y="19" width="46" height="22" rx="5" fill="#2C2C2C" stroke="#3A3A3A" stroke-width="1"/>
+      <text x="345" y="34" text-anchor="middle" fill="#F0F0F0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10.5">100%</text>
+
+      <!-- Run on Startup Checkbox -->
+      <rect x="0" y="50" width="15" height="15" rx="3" fill="#45A7F5"/>
+      <path d="M3.5 57.5 L6.5 60.5 L11.5 54.5" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="23" y="62" fill="#C8C8C8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Run on Startup</text>
+    </g>
+
+    <!-- Footer -->
+    <g transform="translate(16, 392)">
+      <text x="0" y="2" fill="#8A8A8A" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Version: 0.1.1</text>
+      <text x="368" y="2" text-anchor="end" fill="#8A8A8A" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Tray active</text>
+
+      <rect x="0" y="10" width="86" height="30" rx="5" fill="#2C2C2C" stroke="#3A3A3A" stroke-width="1"/>
+      <text x="43" y="29" text-anchor="middle" fill="#F0F0F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Refresh</text>
+
+      <rect x="94" y="10" width="86" height="30" rx="5" fill="#2C2C2C" stroke="#3A3A3A" stroke-width="1"/>
+      <text x="137" y="29" text-anchor="middle" fill="#F0F0F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Updates</text>
+
+      <rect x="188" y="10" width="86" height="30" rx="5" fill="#2C2C2C" stroke="#3A3A3A" stroke-width="1"/>
+      <text x="231" y="29" text-anchor="middle" fill="#F0F0F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Reboot</text>
+
+      <rect x="282" y="10" width="86" height="30" rx="5" fill="#2C2C2C" stroke="#3A3A3A" stroke-width="1"/>
+      <text x="325" y="29" text-anchor="middle" fill="#F0F0F0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">Quit</text>
+    </g>
+  </g>
+
+  <!-- ================= RIGHT: Terminal CLI preview ================= -->
+  <g transform="translate(492, 48)">
+    <rect x="0" y="0" width="660" height="444" rx="10" fill="#0B1020" stroke="#D0D7DE" stroke-width="1.5"/>
+    <!-- Terminal Bar -->
+    <path d="M 0 10 Q 0 0 10 0 L 650 0 Q 660 0 660 10 L 660 34 L 0 34 Z" fill="#151C2E"/>
+    <line x1="0" y1="34" x2="660" y2="34" stroke="#26324A" stroke-width="1"/>
+    <circle cx="18" cy="17" r="5" fill="#E9A3C4"/>
+    <circle cx="36" cy="17" r="5" fill="#E6A94D"/>
+    <circle cx="54" cy="17" r="5" fill="#4ADE80"/>
+    <text x="330" y="21" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12">tuf-controls &#8212; bash</text>
+
+    <!-- Terminal Content (Real output from v0.1.1) -->
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14">
+      <text x="24" y="68" fill="#4ADE80">$</text>
+      <text x="40" y="68" fill="#F8FAFC">tuf-controls status</text>
+
+      <text x="24" y="98" fill="#4EB0FF" font-weight="600">=== tuf controls v0.1.1 ===</text>
+      <text x="24" y="124" fill="#94A3B8">Performance Profile</text><text x="196" y="124" fill="#64748B">:</text><text x="214" y="124" fill="#F8FAFC">Balanced</text>
+      <text x="24" y="148" fill="#94A3B8">Battery (BAT0)</text><text x="196" y="148" fill="#64748B">:</text><text x="214" y="148" fill="#F8FAFC">80% (Not charging, limit: 80%)</text>
+      <text x="24" y="172" fill="#94A3B8">GPU Mode</text><text x="196" y="172" fill="#64748B">:</text><text x="214" y="172" fill="#F8FAFC">Standard (MUX: Hybrid, dGPU: </text><text x="458" y="172" fill="#A9A2FF">Sleeping</text><text x="526" y="172" fill="#F8FAFC">)</text>
+      <text x="24" y="196" fill="#94A3B8">CPU Temp</text><text x="196" y="196" fill="#64748B">:</text><text x="214" y="196" fill="#F8FAFC">47.0 &#176;C</text>
+      <text x="24" y="220" fill="#94A3B8">GPU Temp</text><text x="196" y="220" fill="#64748B">:</text><text x="214" y="220" fill="#A9A2FF">Sleeping</text>
+      <text x="24" y="244" fill="#94A3B8">CPU Fan</text><text x="196" y="244" fill="#64748B">:</text><text x="214" y="244" fill="#F8FAFC">2500 RPM</text>
+      <text x="24" y="268" fill="#94A3B8">GPU Fan</text><text x="196" y="268" fill="#64748B">:</text><text x="214" y="268" fill="#F8FAFC">2800 RPM</text>
+      <text x="24" y="292" fill="#94A3B8">Keyboard Backlight</text><text x="196" y="292" fill="#64748B">:</text><text x="214" y="292" fill="#F8FAFC">2/3 (Medium, TUF RGB: Static #4EB0FF)</text>
+
+      <line x1="24" y1="316" x2="636" y2="316" stroke="#1E293B" stroke-width="1"/>
+
+      <text x="24" y="346" fill="#4ADE80">$</text>
+      <text x="40" y="346" fill="#F8FAFC">tuf-controls update --check</text>
+      <text x="24" y="370" fill="#94A3B8">Checking GitHub Releases (AnalogicGoose/tuf-controls)...</text>
+      <text x="24" y="394" fill="#4ADE80">tuf-controls v0.1.1 is up to date (latest: v0.1.1).</text>
+
+      <text x="24" y="424" fill="#4ADE80">$</text>
+      <text x="40" y="424" fill="#F8FAFC">tuf-controls tui</text>
+      <rect x="180" y="411" width="9" height="16" fill="#4EB0FF" opacity="0.85"/>
+    </g>
+  </g>
+</svg>

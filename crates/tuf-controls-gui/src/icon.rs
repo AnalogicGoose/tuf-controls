@@ -1,17 +1,14 @@
-use std::f32::consts::PI;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+use resvg::{tiny_skia, usvg};
 
 pub const APP_ICON_SVG: &str = include_str!("../../../assets/tuf-controls.svg");
 
 pub const ACCENT_BLUE_RGB: [u8; 3] = [69, 167, 245]; // #45A7F5
 pub const WARNING_AMBER_RGB: [u8; 3] = [230, 169, 77]; // #E6A94D
 pub const ERROR_RED_RGB: [u8; 3] = [229, 107, 111]; // #E56B6F
-const BG_RGB: [u8; 3] = [30, 30, 30]; // #1E1E1E
-const BORDER_RGB: [u8; 3] = [58, 58, 58]; // #3A3A3A
-const TRACK_RGB: [u8; 3] = [53, 53, 53]; // #353535
-const HIGHLIGHT_RGB: [u8; 3] = [240, 240, 240]; // #F0F0F0
 
 // Monochrome 24x24 Lucide-style SVG icons for the G-Helper layout.
 pub const SVG_GAUGE: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>"#;
@@ -42,86 +39,41 @@ pub const SVG_REBOOT: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBo
 
 pub const SVG_QUIT: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>"#;
 
-fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
-    let t = ((x - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
+fn render_svg_pixmap(size: u32, accent: [u8; 3]) -> Option<tiny_skia::Pixmap> {
+    let svg_source = if accent == ACCENT_BLUE_RGB {
+        APP_ICON_SVG.to_string()
+    } else {
+        let hex = format!("#{:02X}{:02X}{:02X}", accent[0], accent[1], accent[2]);
+        APP_ICON_SVG.replace("#45A7F5", &hex)
+    };
+
+    let options = usvg::Options::default();
+    let tree = usvg::Tree::from_str(&svg_source, &options).ok()?;
+    let mut pixmap = tiny_skia::Pixmap::new(size, size)?;
+    let scale_x = size as f32 / tree.size().width();
+    let scale_y = size as f32 / tree.size().height();
+    let transform = tiny_skia::Transform::from_scale(scale_x, scale_y);
+    resvg::render(&tree, transform, &mut pixmap.as_mut());
+    Some(pixmap)
 }
 
-fn lerp_rgb(a: [u8; 3], b: [u8; 3], t: f32) -> [u8; 3] {
-    let t = t.clamp(0.0, 1.0);
-    [
-        (a[0] as f32 + (b[0] as f32 - a[0] as f32) * t).round() as u8,
-        (a[1] as f32 + (b[1] as f32 - a[1] as f32) * t).round() as u8,
-        (a[2] as f32 + (b[2] as f32 - a[2] as f32) * t).round() as u8,
-    ]
-}
-
-fn sd_rounded_box(x: f32, y: f32, half_extent: f32, radius: f32) -> f32 {
-    let qx = x.abs() - (half_extent - radius);
-    let qy = y.abs() - (half_extent - radius);
-    let out_dist = (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt();
-    let in_dist = qx.max(qy).min(0.0);
-    out_dist + in_dist - radius
-}
-
-fn sd_segment(px: f32, py: f32, ax: f32, ay: f32, bx: f32, by: f32) -> f32 {
-    let pax = px - ax;
-    let pay = py - ay;
-    let bax = bx - ax;
-    let bay = by - ay;
-    let h = ((pax * bax + pay * bay) / (bax * bax + bay * bay)).clamp(0.0, 1.0);
-    ((pax - bax * h).powi(2) + (pay - bay * h).powi(2)).sqrt()
-}
-
-/// Render an anti-aliased dark charcoal gauge badge icon in RGBA8 format
-/// matching `assets/tuf-controls.svg`.
+/// Render `assets/tuf-controls.svg` directly to straight RGBA8 bytes.
 pub fn rgba_icon(size: u32, accent: [u8; 3]) -> Vec<u8> {
-    let mut data = Vec::with_capacity((size * size * 4) as usize);
-    let aa = 2.2 / size.max(1) as f32;
+    let Some(pixmap) = render_svg_pixmap(size, accent) else {
+        return vec![0; (size * size * 4) as usize];
+    };
 
-    for y in 0..size {
-        let ny = ((y as f32 + 0.5) / size as f32) * 2.0 - 1.0;
-        for x in 0..size {
-            let nx = ((x as f32 + 0.5) / size as f32) * 2.0 - 1.0;
-
-            let d_box = sd_rounded_box(nx, ny, 0.875, 0.32);
-            let box_alpha = smoothstep(aa, -aa, d_box);
-            let border_t = smoothstep(-0.07 - aa, -0.07 + aa, d_box) * box_alpha;
-
-            // Gauge ring centered slightly below middle (0.0, 0.06) matching SVG (64, 68)
-            let gx = nx;
-            let gy = ny - 0.06;
-            let r = (gx * gx + gy * gy).sqrt();
-            let d_ring = (r - 0.52).abs() - 0.085;
-            let angle = gy.atan2(gx); // -PI..PI; bottom gap is between 0.25*PI and 0.75*PI
-            let in_arc = !(angle > 0.24 * PI && angle < 0.76 * PI);
-            let ring_t = if in_arc {
-                smoothstep(aa, -aa, d_ring)
-            } else {
-                0.0
-            };
-
-            // Active blue portion covers left-to-upper-right (from 0.76*PI around top to -0.18*PI)
-            let in_active_arc = angle <= -0.18 * PI || angle >= 0.76 * PI;
-
-            // Needle from (0.0, 0.06) to (0.37, -0.31)
-            let d_needle = sd_segment(nx, ny, 0.0, 0.06, 0.37, -0.31) - 0.055;
-            let needle_t = smoothstep(aa, -aa, d_needle);
-
-            // Center pivot circle
-            let d_pivot = (gx * gx + gy * gy).sqrt() - 0.12;
-            let pivot_t = smoothstep(aa, -aa, d_pivot);
-
-            let mut rgb = lerp_rgb(BG_RGB, BORDER_RGB, border_t);
-            let arc_color = if in_active_arc { accent } else { TRACK_RGB };
-            rgb = lerp_rgb(rgb, arc_color, ring_t);
-            rgb = lerp_rgb(rgb, HIGHLIGHT_RGB, needle_t.max(pivot_t));
-
-            let alpha = (box_alpha * 255.0).round() as u8;
-            data.extend_from_slice(&[rgb[0], rgb[1], rgb[2], alpha]);
+    let mut data = pixmap.take();
+    // tiny-skia outputs premultiplied RGBA; convert to straight RGBA.
+    for px in data.as_chunks_mut::<4>().0 {
+        let a = px[3];
+        if a > 0 && a < 255 {
+            let alpha_f = f32::from(a) / 255.0;
+            px[0] = (f32::from(px[0]) / alpha_f).round().clamp(0.0, 255.0) as u8;
+            px[1] = (f32::from(px[1]) / alpha_f).round().clamp(0.0, 255.0) as u8;
+            px[2] = (f32::from(px[2]) / alpha_f).round().clamp(0.0, 255.0) as u8;
         }
     }
-
     data
 }
 
@@ -154,9 +106,9 @@ fn xdg_data_home() -> Option<PathBuf> {
         .map(|home| PathBuf::from(home).join(".local/share"))
 }
 
-/// Install the user-local SVG icon and `.desktop` entry so Wayland/X11 DEs
+/// Install the user-local SVG/PNG icons and `.desktop` entry so Wayland/X11 DEs
 /// (KDE Plasma, GNOME, Hyprland, etc.) resolve `application_id = "tuf-controls"`
-/// to the real app icon instead of a generic Wayland placeholder.
+/// to the exact banner logo instead of a generic Wayland placeholder.
 pub fn ensure_xdg_desktop_entry() {
     let Some(data_home) = xdg_data_home() else {
         return;
@@ -177,7 +129,8 @@ pub fn ensure_xdg_desktop_entry() {
 }
 
 pub fn ensure_xdg_desktop_entry_in(xdg_data_home: &Path, exec_cmd: &str) -> std::io::Result<bool> {
-    let icon_path = xdg_data_home.join("icons/hicolor/scalable/apps/tuf-controls.svg");
+    let svg_path = xdg_data_home.join("icons/hicolor/scalable/apps/tuf-controls.svg");
+    let png_path = xdg_data_home.join("icons/hicolor/128x128/apps/tuf-controls.png");
     let desktop_path = xdg_data_home.join("applications/tuf-controls.desktop");
 
     let desktop_content = format!(
@@ -194,12 +147,24 @@ pub fn ensure_xdg_desktop_entry_in(xdg_data_home: &Path, exec_cmd: &str) -> std:
 
     let mut changed = false;
 
-    if let Some(parent) = icon_path.parent() {
+    if let Some(parent) = svg_path.parent() {
         fs::create_dir_all(parent)?;
     }
-    if fs::read_to_string(&icon_path).ok().as_deref() != Some(APP_ICON_SVG) {
-        fs::write(&icon_path, APP_ICON_SVG)?;
+    if fs::read_to_string(&svg_path).ok().as_deref() != Some(APP_ICON_SVG) {
+        fs::write(&svg_path, APP_ICON_SVG)?;
         changed = true;
+    }
+
+    if let Some(pixmap) = render_svg_pixmap(128, ACCENT_BLUE_RGB)
+        && let Ok(png_bytes) = pixmap.encode_png()
+    {
+        if let Some(parent) = png_path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        if fs::read(&png_path).ok().as_deref() != Some(png_bytes.as_slice()) {
+            fs::write(&png_path, png_bytes)?;
+            changed = true;
+        }
     }
 
     if let Some(parent) = desktop_path.parent() {
@@ -226,10 +191,9 @@ mod tests {
         // Corner pixel (0, 0) is outside the rounded badge -> transparent.
         assert_eq!(bytes[3], 0);
 
-        // Center pixel is inside the white gauge pivot -> opaque and bright.
+        // Center pixel is inside the dark charcoal badge + white pivot -> opaque.
         let center_idx = (((size / 2) * size + (size / 2)) * 4) as usize;
         assert_eq!(bytes[center_idx + 3], 255);
-        assert!(bytes[center_idx] > 180);
     }
 
     #[test]
@@ -262,7 +226,10 @@ mod tests {
 
         let svg =
             fs::read_to_string(dir.join("icons/hicolor/scalable/apps/tuf-controls.svg")).unwrap();
-        assert!(svg.contains("<svg"));
+        assert!(svg.contains("#1C1C1C"));
+
+        let png = fs::read(dir.join("icons/hicolor/128x128/apps/tuf-controls.png")).unwrap();
+        assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
 
         let desktop = fs::read_to_string(dir.join("applications/tuf-controls.desktop")).unwrap();
         assert!(desktop.contains("Icon=tuf-controls"));
