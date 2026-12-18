@@ -1,0 +1,8 @@
+[package]
+name = "tuf-controls-tui"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ratatui = "0.30"
+tuf-controls-core = { path = "../tuf-controls-core" }

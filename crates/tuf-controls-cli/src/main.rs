@@ -50,6 +50,9 @@ enum Commands {
     /// Show live hardware status (default when no subcommand is given)
     Status,
 
+    /// Launch the interactive terminal dashboard (TUI)
+    Tui,
+
     /// Get or set performance profile (silent, balanced, turbo)
     Profile {
         #[arg(value_name = "SILENT|BALANCED|TURBO")]
@@ -137,17 +140,22 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             print_status();
             Ok(())
         }
+
+        Commands::Tui => tuf_controls_tui::run(),
+
         Commands::Profile { target: None } => {
             let current = profile::read_current()?;
             println!("Performance Profile: {current}");
             Ok(())
         }
+
         Commands::Profile { target: Some(name) } => {
             let target = PerformanceProfile::from_user_input(&name)?;
             profile::set_current(target)?;
             println!("Performance Profile set to {target}.");
             Ok(())
         }
+
         Commands::Battery { limit: None } => {
             let bat = battery::read_info()?;
             let limit = match bat.charge_limit_percent {
@@ -160,11 +168,13 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             );
             Ok(())
         }
+
         Commands::Battery { limit: Some(pct) } => {
             battery::set_charge_limit(pct)?;
             println!("Battery charge limit set to {pct}%.");
             Ok(())
         }
+
         Commands::Mux {
             target: None,
             reboot: _,
@@ -181,6 +191,7 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             );
             Ok(())
         }
+
         Commands::Mux {
             target: Some(name),
             reboot,
@@ -189,6 +200,7 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             let outcome = gpu::set_mux(target)?;
             handle_gpu_outcome(&format!("GPU MUX -> {target}"), outcome, reboot)
         }
+
         Commands::Gpu {
             target: None,
             reboot: _,
@@ -204,6 +216,7 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             );
             Ok(())
         }
+
         Commands::Gpu {
             target: Some(name),
             reboot,
@@ -212,16 +225,24 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             let outcome = gpu::set_mode(target)?;
             handle_gpu_outcome(&format!("GPU Mode -> {target}"), outcome, reboot)
         }
+
         Commands::Kbd { action: None } => {
             let kbd = keyboard::read_status()?;
+            let rgb = match (kbd.supports_tuf_rgb, kbd.active_rgb) {
+                (true, Some(state)) => format!("TUF RGB: {state}"),
+                (true, None) => "TUF RGB".to_string(),
+                (false, _) => "single-color".to_string(),
+            };
             println!(
-                "Keyboard Backlight: {}/{} ({})",
+                "Keyboard Backlight: {}/{} ({}, {})",
                 kbd.brightness,
                 kbd.max_brightness,
-                kbd.level_label()
+                kbd.level_label(),
+                rgb
             );
             Ok(())
         }
+
         Commands::Kbd {
             action: Some(KbdAction::Brightness { level }),
         } => {
@@ -229,6 +250,7 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             println!("Keyboard brightness set to {level}.");
             Ok(())
         }
+
         Commands::Kbd {
             action:
                 Some(KbdAction::Rgb {
@@ -245,6 +267,7 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             println!("Keyboard RGB updated.");
             Ok(())
         }
+
         Commands::Reboot { yes } => {
             if yes || prompt_yes_no("Reboot the system now? [y/N]: ") {
                 println!("Rebooting...");
@@ -382,10 +405,10 @@ fn print_status() {
 
     match keyboard::read_status() {
         Ok(kbd) => {
-            let rgb = if kbd.supports_tuf_rgb {
-                "TUF RGB"
-            } else {
-                "single-color"
+            let rgb = match (kbd.supports_tuf_rgb, kbd.active_rgb) {
+                (true, Some(state)) => format!("TUF RGB: {state}"),
+                (true, None) => "TUF RGB".to_string(),
+                (false, _) => "single-color".to_string(),
             };
             println!(
                 "Keyboard Backlight  : {}/{} ({}, {})",
