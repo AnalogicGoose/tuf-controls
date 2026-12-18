@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-linux-x86_64:
-    name: Build Linux x86_64 Release
+    name: Build Linux x86_64 Packages (.tar.gz, .deb, .rpm)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,23 +19,44 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install Linux build dependencies
+      - name: Install Linux build & packaging dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libdbus-1-dev
+          sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libdbus-1-dev rpm
 
       - name: Build release binaries
-        run: cargo build --release --bin tuf-controls --bin tuf-controls-gui
+        run: cargo build --release --locked --bin tuf-controls --bin tuf-controls-gui
 
-      - name: Package release archive and SHA256SUMS
+      - name: Install cargo-deb and cargo-generate-rpm
+        run: cargo install --locked cargo-deb cargo-generate-rpm
+
+      - name: Package tarball archive
         run: |
           mkdir -p dist/tuf-controls-linux-x86_64
           cp target/release/tuf-controls dist/tuf-controls-linux-x86_64/
           cp target/release/tuf-controls-gui dist/tuf-controls-linux-x86_64/
           cp assets/tuf-controls.svg dist/tuf-controls-linux-x86_64/
           cp assets/tuf-controls.desktop dist/tuf-controls-linux-x86_64/
+          cp assets/90-tuf-controls.rules dist/tuf-controls-linux-x86_64/
+          cp scripts/install.sh dist/tuf-controls-linux-x86_64/
+          cp scripts/uninstall.sh dist/tuf-controls-linux-x86_64/
+          chmod +x dist/tuf-controls-linux-x86_64/install.sh dist/tuf-controls-linux-x86_64/uninstall.sh
           tar -C dist -czf dist/tuf-controls-linux-x86_64.tar.gz tuf-controls-linux-x86_64
-          (cd dist && sha256sum tuf-controls-linux-x86_64.tar.gz > SHA256SUMS.txt)
+
+      - name: Build .deb package
+        run: |
+          cargo deb -p tuf-controls-cli --no-build --no-strip -o dist/
+          dpkg-deb --contents dist/tuf-controls_*.deb
+
+      - name: Build .rpm package
+        run: |
+          cargo generate-rpm -p crates/tuf-controls-cli -o dist/
+          rpm -qlp dist/tuf-controls-*.rpm
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          (cd dist && sha256sum tuf-controls-linux-x86_64.tar.gz tuf-controls_*.deb tuf-controls-*.rpm > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
 
       - name: Upload GitHub Release assets
         uses: softprops/action-gh-release@v2
@@ -43,4 +64,6 @@ jobs:
           generate_release_notes: true
           files: |
             dist/tuf-controls-linux-x86_64.tar.gz
+            dist/tuf-controls_*.deb
+            dist/tuf-controls-*.rpm
             dist/SHA256SUMS.txt

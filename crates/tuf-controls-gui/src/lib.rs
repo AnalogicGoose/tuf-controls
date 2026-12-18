@@ -1,3 +1,4 @@
+pub mod autostart;
 pub mod icon;
 pub mod state;
 pub mod theme;
@@ -406,9 +407,9 @@ fn update(state: &mut GuiState, message: Message) -> Task<Message> {
             match result {
                 Ok(UpdateStatus::UpdateAvailable { release, .. }) => {
                     let ver = release.version.clone();
-                    state.available_update = Some(release.clone());
+                    state.available_update = Some((*release).clone());
                     if manual {
-                        state.update_modal = Some(UpdateModalState::Available(release));
+                        state.update_modal = Some(UpdateModalState::Available(*release));
                         state.toast = None;
                     } else {
                         state.set_toast(ToastKind::Info, format!("Update v{ver} available"));
@@ -492,6 +493,18 @@ fn update(state: &mut GuiState, message: Message) -> Task<Message> {
             }
             shutdown_and_exit(state)
         }
+
+        Message::ToggleRunOnStartup(enabled) => match autostart::set_enabled(enabled) {
+            Ok(()) => {
+                state.run_on_startup = enabled;
+                state.toast = None;
+                Task::none()
+            }
+            Err(err) => {
+                state.set_toast(ToastKind::Error, format!("Autostart error: {err}"));
+                Task::none()
+            }
+        },
 
         Message::KeyPressed(event) => handle_key_event(state, event),
     }

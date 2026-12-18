@@ -1,5 +1,6 @@
 use iced::widget::{
-    button, column, container, mouse_area, pick_list, row, slider, space, stack, svg, text,
+    button, checkbox, column, container, mouse_area, pick_list, row, slider, space, stack, svg,
+    text,
 };
 use iced::{Alignment, Border, Color, Element, Fill, Font, Shrink, window};
 use tuf_controls_core::battery::{MAX_CHARGE_LIMIT, MIN_CHARGE_LIMIT};
@@ -390,7 +391,17 @@ fn battery_section(state: &GuiState) -> Element<'_, Message> {
         .spacing(10)
         .align_y(Alignment::Center);
 
-    column![header, slider_row].spacing(8).into()
+    let startup_checkbox = checkbox(state.run_on_startup)
+        .label("Run on Startup")
+        .on_toggle(Message::ToggleRunOnStartup)
+        .size(16)
+        .spacing(8)
+        .text_size(12)
+        .style(theme::ghelper_checkbox);
+
+    column![header, slider_row, startup_checkbox]
+        .spacing(8)
+        .into()
 }
 
 fn status_notice(kind: ToastKind, message: &str) -> Element<'_, Message> {
