@@ -26,3 +26,7 @@ ACTION=="add|change", SUBSYSTEM=="module", KERNEL=="asus_armoury", \
 # ASUS keyboard backlight and TUF RGB
 SUBSYSTEM=="leds", KERNEL=="asus::kbd_backlight*", \
   RUN+="/bin/sh -c 'chmod 0666 /sys/class/leds/%k/brightness 2>/dev/null; [ -f /sys/class/leds/%k/kbd_rgb_mode ] && chmod 0666 /sys/class/leds/%k/kbd_rgb_mode; [ -f /sys/class/leds/%k/kbd_rgb_state ] && chmod 0666 /sys/class/leds/%k/kbd_rgb_state'"
+
+# ASUS hotkey input devices (Armoury Crate / ROG key)
+SUBSYSTEM=="input", ATTRS{name}=="Asus WMI hotkeys", MODE="0666"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{id/vendor}=="0b05", MODE="0666"

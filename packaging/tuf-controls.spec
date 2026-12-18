@@ -1,5 +1,5 @@
 Name:           tuf-controls
-Version:        0.1.1
+Version:        0.1.2
 Release:        1%{?dist}
 Summary:        Minimalistic Linux hardware control for ASUS laptops (CLI, TUI, GUI)
 
@@ -36,7 +36,7 @@ install -Dm644 assets/90-tuf-controls.rules %{buildroot}%{_udevrulesdir}/90-tuf-
 
 %post
 udevadm control --reload-rules >/dev/null 2>&1 || :
-udevadm trigger --subsystem-match=power_supply --subsystem-match=leds --subsystem-match=firmware-attributes --subsystem-match=platform >/dev/null 2>&1 || :
+udevadm trigger --subsystem-match=power_supply --subsystem-match=leds --subsystem-match=firmware-attributes --subsystem-match=platform --subsystem-match=input >/dev/null 2>&1 || :
 gtk-update-icon-cache -f -t %{_datadir}/icons/hicolor >/dev/null 2>&1 || :
 update-desktop-database %{_datadir}/applications >/dev/null 2>&1 || :
 
@@ -55,6 +55,10 @@ fi
 %{_udevrulesdir}/90-tuf-controls.rules
 
 %changelog
+* Fri Dec 18 2026 Bismarck Flores <bismarckf555@gmail.com> - 0.1.2-1
+- Add DE-agnostic Armoury Crate / ROG hardware button listener to toggle the GUI window
+- Add ASUS hotkey input rules to 90-tuf-controls.rules
+
 * Fri Dec 18 2026 Bismarck Flores <bismarckf555@gmail.com> - 0.1.1-1
 - Render exact banner SVG logo for window, XDG, and HiDPI tray icons via resvg
 - Add public README and theme-aware SVG showcase assets

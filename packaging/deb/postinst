@@ -3,7 +3,7 @@ set -e
 
 if command -v udevadm >/dev/null 2>&1; then
     udevadm control --reload-rules || true
-    udevadm trigger --subsystem-match=power_supply --subsystem-match=leds --subsystem-match=firmware-attributes --subsystem-match=platform || true
+    udevadm trigger --subsystem-match=power_supply --subsystem-match=leds --subsystem-match=firmware-attributes --subsystem-match=platform --subsystem-match=input || true
 fi
 
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
