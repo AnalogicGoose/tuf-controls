@@ -7,7 +7,9 @@ use tuf_controls_core::gpu::GpuMode;
 use tuf_controls_core::profile::PerformanceProfile;
 
 use crate::icon;
-use crate::state::{GuiState, Message, RGB_MODES, RGB_SPEEDS, RGB_SWATCHES, ToastKind};
+use crate::state::{
+    GuiState, Message, RGB_MODES, RGB_SPEEDS, RGB_SWATCHES, ToastKind, UpdateModalState,
+};
 use crate::theme;
 
 pub fn view(state: &GuiState, _window: window::Id) -> Element<'_, Message> {
@@ -34,6 +36,8 @@ pub fn view(state: &GuiState, _window: window::Id) -> Element<'_, Message> {
 
     if let Some(reason) = &state.confirm_reboot {
         stack![dashboard, reboot_modal(reason)].into()
+    } else if let Some(modal) = &state.update_modal {
+        stack![dashboard, update_modal(modal)].into()
     } else {
         dashboard.into()
     }
@@ -415,6 +419,22 @@ fn footer_section(state: &GuiState) -> Element<'_, Message> {
     let meta_row = row![meta_left, space::horizontal(), meta_right].align_y(Alignment::Center);
 
     let refresh_btn = footer_button(icon::SVG_REFRESH, "Refresh", Message::RefreshNow);
+
+    let (update_label, update_highlighted, update_msg) = match &state.available_update {
+        Some(rel) => (
+            format!("v{}", rel.version),
+            true,
+            Some(Message::OpenUpdateModal),
+        ),
+        None if state.checking_update => ("Checking".to_string(), false, None),
+        None => (
+            "Updates".to_string(),
+            false,
+            Some(Message::CheckForUpdates { manual: true }),
+        ),
+    };
+    let updates_btn = footer_update_button(&update_label, update_highlighted, update_msg);
+
     let reboot_btn = footer_button(
         icon::SVG_REBOOT,
         "Reboot",
@@ -422,7 +442,7 @@ fn footer_section(state: &GuiState) -> Element<'_, Message> {
     );
     let quit_btn = footer_button(icon::SVG_QUIT, "Quit", Message::QuitRequested);
 
-    let buttons_row = row![refresh_btn, reboot_btn, quit_btn].spacing(8);
+    let buttons_row = row![refresh_btn, updates_btn, reboot_btn, quit_btn].spacing(8);
 
     column![meta_row, buttons_row].spacing(8).into()
 }
@@ -437,15 +457,45 @@ fn footer_button<'a>(
             mono_icon(icon_bytes, 14.0, theme::TEXT_SECONDARY),
             text(label).size(12).color(theme::TEXT),
         ]
-        .spacing(6)
+        .spacing(5)
         .align_y(Alignment::Center),
     )
     .width(Fill)
     .height(32)
-    .padding([6, 10])
+    .padding([6, 8])
     .style(theme::flat_button)
     .on_press(on_press)
     .into()
+}
+
+fn footer_update_button<'a>(
+    label: &str,
+    highlighted: bool,
+    on_press: Option<Message>,
+) -> Element<'a, Message> {
+    let icon_color = if highlighted {
+        theme::ACCENT
+    } else {
+        theme::TEXT_SECONDARY
+    };
+    let mut btn = button(
+        row![
+            mono_icon(icon::SVG_UPDATE, 14.0, icon_color),
+            text(label.to_string()).size(12).color(theme::TEXT),
+        ]
+        .spacing(5)
+        .align_y(Alignment::Center),
+    )
+    .width(Fill)
+    .height(32)
+    .padding([6, 8])
+    .style(theme::brightness_button(highlighted));
+
+    if let Some(msg) = on_press {
+        btn = btn.on_press(msg);
+    }
+
+    btn.into()
 }
 
 fn reboot_modal(reason: &str) -> Element<'_, Message> {
@@ -487,4 +537,120 @@ fn reboot_modal(reason: &str) -> Element<'_, Message> {
     )
     .on_press(Message::CancelReboot)
     .into()
+}
+
+fn update_modal(modal: &UpdateModalState) -> Element<'_, Message> {
+    let body: Element<'_, Message> = match modal {
+        UpdateModalState::Available(release) => {
+            let mut col = column![
+                text(format!(
+                    "Update Available: v{} → v{}",
+                    tuf_controls_core::update::CURRENT_VERSION,
+                    release.version
+                ))
+                .size(15)
+                .color(theme::TEXT),
+            ]
+            .spacing(10);
+
+            if !release.notes.is_empty() {
+                let preview: String = release.notes.chars().take(240).collect();
+                col = col.push(text(preview).size(12).color(theme::TEXT_SECONDARY));
+            }
+
+            col = col.push(
+                row![
+                    space::horizontal(),
+                    button(text("Later").size(12))
+                        .padding([6, 14])
+                        .style(theme::flat_button)
+                        .on_press(Message::CloseUpdateModal),
+                    button(text("Update Now").size(12))
+                        .padding([6, 14])
+                        .style(theme::primary_button)
+                        .on_press(Message::StartInstallUpdate),
+                ]
+                .spacing(8)
+                .align_y(Alignment::Center),
+            );
+            col.into()
+        }
+        UpdateModalState::Installing(release) => column![
+            text(format!("Updating to v{}...", release.version))
+                .size(15)
+                .color(theme::TEXT),
+            text("Downloading release archive and verifying SHA-256 checksum...")
+                .size(12)
+                .color(theme::TEXT_SECONDARY),
+        ]
+        .spacing(10)
+        .into(),
+        UpdateModalState::Installed(version) => column![
+            text(format!("Updated to v{version}"))
+                .size(15)
+                .color(theme::SUCCESS),
+            text("Restart tuf-controls to run the new version.")
+                .size(12)
+                .color(theme::TEXT_SECONDARY),
+            row![
+                space::horizontal(),
+                button(text("Later").size(12))
+                    .padding([6, 14])
+                    .style(theme::flat_button)
+                    .on_press(Message::CloseUpdateModal),
+                button(text("Restart Now").size(12))
+                    .padding([6, 14])
+                    .style(theme::primary_button)
+                    .on_press(Message::RestartApp),
+            ]
+            .spacing(8)
+            .align_y(Alignment::Center),
+        ]
+        .spacing(10)
+        .into(),
+        UpdateModalState::Manual {
+            version,
+            url,
+            reason,
+        } => column![
+            text(format!("Update v{version} Available"))
+                .size(15)
+                .color(theme::TEXT),
+            text(reason.clone()).size(12).color(theme::TEXT_SECONDARY),
+            text(url.clone()).size(11).color(theme::ACCENT),
+            row![
+                space::horizontal(),
+                button(text("Close").size(12))
+                    .padding([6, 14])
+                    .style(theme::flat_button)
+                    .on_press(Message::CloseUpdateModal),
+            ],
+        ]
+        .spacing(10)
+        .into(),
+    };
+
+    let card = container(body)
+        .width(340)
+        .height(Shrink)
+        .padding(16)
+        .style(theme::modal_card);
+
+    let dismiss_msg = match modal {
+        UpdateModalState::Installing(_) => None,
+        _ => Some(Message::CloseUpdateModal),
+    };
+
+    let backdrop = container(card)
+        .width(Fill)
+        .height(Fill)
+        .center_x(Fill)
+        .center_y(Fill)
+        .style(theme::modal_backdrop);
+
+    if let Some(msg) = dismiss_msg {
+        mouse_area(backdrop).on_press(msg).into()
+    } else {
+        backdrop.into()
+    }
 }

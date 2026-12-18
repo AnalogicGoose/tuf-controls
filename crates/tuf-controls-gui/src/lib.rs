@@ -17,10 +17,11 @@ use tuf_controls_core::gpu::{self, GpuMode};
 use tuf_controls_core::keyboard::{self as core_kbd, RgbState};
 use tuf_controls_core::power;
 use tuf_controls_core::profile::{self, PerformanceProfile};
+use tuf_controls_core::update::{self, InstallOutcome, UpdateStatus};
 
 use crate::state::{
     GuiState, HardwareSnapshot, Message, RGB_SWATCHES, ToastKind, TrayCommand, TrayHandle,
-    clamp_battery_limit,
+    UpdateModalState, clamp_battery_limit,
 };
 use crate::tray::TufTray;
 
@@ -28,6 +29,8 @@ pub use crate::state::GuiOptions;
 
 /// Launch the cross-DE `iced` desktop GUI and optional `ksni` system tray.
 pub fn run(options: GuiOptions) -> Result<(), HardwareError> {
+    icon::ensure_xdg_desktop_entry();
+
     iced::daemon(move || boot(options), update, view::view)
         .title(title)
         .theme(theme)
@@ -64,6 +67,10 @@ fn dashboard_window_settings() -> window::Settings {
         exit_on_close_request: false,
         icon: icon::window_icon(),
         position: window::Position::Centered,
+        platform_specific: window::settings::PlatformSpecific {
+            application_id: "tuf-controls".to_string(),
+            ..Default::default()
+        },
         ..Default::default()
     }
 }
@@ -137,9 +144,22 @@ fn shutdown_and_exit(state: &mut GuiState) -> Task<Message> {
     }
 }
 
+fn check_updates_task(manual: bool) -> Task<Message> {
+    Task::perform(
+        async move {
+            tokio::task::spawn_blocking(update::check_for_update)
+                .await
+                .map_err(|e| e.to_string())
+                .and_then(|r| r.map_err(|e| e.to_string()))
+        },
+        move |result| Message::UpdateCheckFinished { manual, result },
+    )
+}
+
 fn boot(options: GuiOptions) -> (GuiState, Task<Message>) {
     let mut state = GuiState::new(options);
-    let mut tasks = vec![poll_snapshot_task()];
+    state.checking_update = true;
+    let mut tasks = vec![poll_snapshot_task(), check_updates_task(false)];
 
     if !options.enable_tray || !options.start_minimized {
         tasks.push(open_dashboard(&mut state));
@@ -371,6 +391,108 @@ fn update(state: &mut GuiState, message: Message) -> Task<Message> {
             Task::none()
         }
 
+        Message::CheckForUpdates { manual } => {
+            if state.checking_update {
+                return Task::none();
+            }
+            state.checking_update = true;
+            if manual {
+                state.set_toast(ToastKind::Info, "Checking GitHub for updates...");
+            }
+            check_updates_task(manual)
+        }
+        Message::UpdateCheckFinished { manual, result } => {
+            state.checking_update = false;
+            match result {
+                Ok(UpdateStatus::UpdateAvailable { release, .. }) => {
+                    let ver = release.version.clone();
+                    state.available_update = Some(release.clone());
+                    if manual {
+                        state.update_modal = Some(UpdateModalState::Available(release));
+                        state.toast = None;
+                    } else {
+                        state.set_toast(ToastKind::Info, format!("Update v{ver} available"));
+                    }
+                    sync_tray_task(state)
+                }
+                Ok(UpdateStatus::UpToDate { current, .. }) => {
+                    state.available_update = None;
+                    if manual {
+                        state.set_toast(
+                            ToastKind::Success,
+                            format!("tuf-controls v{current} is up to date"),
+                        );
+                    }
+                    sync_tray_task(state)
+                }
+                Err(err) => {
+                    if manual {
+                        state.set_toast(ToastKind::Error, err);
+                    }
+                    Task::none()
+                }
+            }
+        }
+        Message::OpenUpdateModal => {
+            if let Some(release) = state.available_update.clone() {
+                state.update_modal = Some(UpdateModalState::Available(release));
+            }
+            Task::none()
+        }
+        Message::CloseUpdateModal => {
+            if !matches!(state.update_modal, Some(UpdateModalState::Installing(_))) {
+                state.update_modal = None;
+            }
+            Task::none()
+        }
+        Message::StartInstallUpdate => {
+            let Some(release) = state.available_update.clone() else {
+                return Task::none();
+            };
+            state.update_modal = Some(UpdateModalState::Installing(release.clone()));
+            Task::perform(
+                async move {
+                    tokio::task::spawn_blocking(move || update::install_release(&release))
+                        .await
+                        .map_err(|e| e.to_string())
+                        .and_then(|r| r.map_err(|e| e.to_string()))
+                },
+                Message::UpdateInstallFinished,
+            )
+        }
+        Message::UpdateInstallFinished(result) => match result {
+            Ok(InstallOutcome::Installed { version, .. }) => {
+                state.available_update = None;
+                state.update_modal = Some(UpdateModalState::Installed(version));
+                sync_tray_task(state)
+            }
+            Ok(InstallOutcome::ManualRequired {
+                version,
+                release_url,
+                reason,
+            }) => {
+                state.update_modal = Some(UpdateModalState::Manual {
+                    version,
+                    url: release_url,
+                    reason,
+                });
+                Task::none()
+            }
+            Err(err) => {
+                state.update_modal = None;
+                state.set_toast(ToastKind::Error, err);
+                Task::none()
+            }
+        },
+        Message::RestartApp => {
+            if let Err(err) = update::restart_current_app() {
+                state.update_modal = None;
+                state.set_toast(ToastKind::Error, err.to_string());
+                return Task::none();
+            }
+            shutdown_and_exit(state)
+        }
+
         Message::KeyPressed(event) => handle_key_event(state, event),
     }
 }
@@ -397,6 +519,15 @@ fn handle_tray_command(state: &mut GuiState, cmd: TrayCommand) -> Task<Message> 
         TrayCommand::SetProfile(target) => update(state, Message::SetProfile(target)),
         TrayCommand::SetGpuMode(target) => update(state, Message::SetGpuMode(target)),
         TrayCommand::SetBatteryLimit(limit) => update(state, Message::SetBatteryLimit(limit)),
+        TrayCommand::CheckForUpdates => {
+            let open_task = open_dashboard(state);
+            let update_task = if state.available_update.is_some() {
+                update(state, Message::OpenUpdateModal)
+            } else {
+                update(state, Message::CheckForUpdates { manual: true })
+            };
+            Task::batch([open_task, update_task, sync_tray_task(state)])
+        }
         TrayCommand::RequestReboot => {
             state.open_reboot_modal("Reboot requested from system tray.");
             let open_task = open_dashboard(state);
@@ -492,6 +623,36 @@ fn handle_key_event(state: &mut GuiState, event: keyboard::Event) -> Task<Messag
                 return update(state, Message::CancelReboot);
             }
             _ => return Task::none(),
+        }
+    }
+
+    if let Some(modal) = &state.update_modal {
+        match modal {
+            UpdateModalState::Installing(_) => return Task::none(),
+            UpdateModalState::Available(_) => match key {
+                Key::Named(keyboard::key::Named::Enter) => {
+                    return update(state, Message::StartInstallUpdate);
+                }
+                Key::Named(keyboard::key::Named::Escape) => {
+                    return update(state, Message::CloseUpdateModal);
+                }
+                _ => return Task::none(),
+            },
+            UpdateModalState::Installed(_) => match key {
+                Key::Named(keyboard::key::Named::Enter) => {
+                    return update(state, Message::RestartApp);
+                }
+                Key::Named(keyboard::key::Named::Escape) => {
+                    return update(state, Message::CloseUpdateModal);
+                }
+                _ => return Task::none(),
+            },
+            UpdateModalState::Manual { .. } => {
+                if matches!(key, Key::Named(keyboard::key::Named::Escape)) {
+                    return update(state, Message::CloseUpdateModal);
+                }
+                return Task::none();
+            }
         }
     }
 

@@ -8,6 +8,7 @@ use tuf_controls_core::gpu::{self, DgpuPowerState, GpuChangeOutcome, GpuMode, Gp
 use tuf_controls_core::keyboard::{self, KeyboardStatus, RgbColor, RgbMode, RgbSpeed, RgbState};
 use tuf_controls_core::profile::{self, PerformanceProfile};
 use tuf_controls_core::sensors::{self, SensorSnapshot};
+use tuf_controls_core::update::{InstallOutcome, ReleaseInfo, SemVer, UpdateStatus};
 
 pub const DMI_PRODUCT_NAME_PATH: &str = "/sys/devices/virtual/dmi/id/product_name";
 
@@ -174,6 +175,19 @@ pub struct TraySummary {
     pub battery_limit: Option<u8>,
     pub pending_reboot: bool,
     pub window_open: bool,
+    pub available_update: Option<SemVer>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UpdateModalState {
+    Available(ReleaseInfo),
+    Installing(ReleaseInfo),
+    Installed(SemVer),
+    Manual {
+        version: SemVer,
+        url: String,
+        reason: String,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -184,6 +198,7 @@ pub enum TrayCommand {
     SetProfile(PerformanceProfile),
     SetGpuMode(GpuMode),
     SetBatteryLimit(u8),
+    CheckForUpdates,
     RequestReboot,
     Quit,
     WatcherOffline,
@@ -247,6 +262,19 @@ pub enum Message {
     ConfirmReboot,
     RebootResult(Result<(), String>),
 
+    CheckForUpdates {
+        manual: bool,
+    },
+    UpdateCheckFinished {
+        manual: bool,
+        result: Result<UpdateStatus, String>,
+    },
+    OpenUpdateModal,
+    CloseUpdateModal,
+    StartInstallUpdate,
+    UpdateInstallFinished(Result<InstallOutcome, String>),
+    RestartApp,
+
     KeyPressed(iced::keyboard::Event),
 }
 
@@ -260,6 +288,9 @@ pub struct GuiState {
     pub last_tray_summary: Option<TraySummary>,
     pub toast: Option<Toast>,
     pub confirm_reboot: Option<String>,
+    pub available_update: Option<ReleaseInfo>,
+    pub update_modal: Option<UpdateModalState>,
+    pub checking_update: bool,
     pub pending_battery_limit: Option<u8>,
     pub gpu_switching: bool,
     pub color_picker_open: bool,
@@ -280,6 +311,9 @@ impl GuiState {
             last_tray_summary: None,
             toast: None,
             confirm_reboot: None,
+            available_update: None,
+            update_modal: None,
+            checking_update: false,
             pending_battery_limit: None,
             gpu_switching: false,
             color_picker_open: false,
@@ -333,6 +367,7 @@ impl GuiState {
                 .and_then(|b| b.charge_limit_percent),
             pending_reboot: self.snapshot.gpu.as_ref().is_some_and(|g| g.pending_reboot),
             window_open: self.window_id.is_some(),
+            available_update: self.available_update.as_ref().map(|r| r.version.clone()),
         }
     }
 

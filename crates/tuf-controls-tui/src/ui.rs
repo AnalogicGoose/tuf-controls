@@ -6,6 +6,7 @@ use ratatui::widgets::{Block, BorderType, Clear, LineGauge, Paragraph, Wrap};
 
 use tuf_controls_core::gpu::GpuMode;
 use tuf_controls_core::profile::PerformanceProfile;
+use tuf_controls_core::update::ReleaseInfo;
 
 use crate::app::{App, RGB_PRESETS, ToastKind};
 use crate::theme;
@@ -32,7 +33,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
         return;
     }
 
-    let footer_height = if area.width < 74 { 4 } else { 3 };
+    let footer_height = if area.width < 84 { 4 } else { 3 };
     let card_height = CARD_HEIGHT + (footer_height - 3);
     let card = centered_rect(MAX_CARD_WIDTH, card_height, area);
 
@@ -65,6 +66,8 @@ pub fn draw(frame: &mut Frame, app: &App) {
 
     if let Some(reason) = &app.confirm_reboot {
         draw_reboot_modal(frame, area, reason);
+    } else if let Some(release) = &app.confirm_update {
+        draw_update_modal(frame, area, release, app.update_in_progress);
     }
 }
 
@@ -475,6 +478,8 @@ fn draw_footer(frame: &mut Frame, area: Rect) {
         label_span(" Kbd "),
         key_span("g"),
         label_span(" RGB "),
+        key_span("U"),
+        label_span(" Update "),
         key_span("R"),
         label_span(" Reboot "),
         key_span("q"),
@@ -527,6 +532,69 @@ fn draw_reboot_modal(frame: &mut Frame, area: Rect, reason: &str) {
                 .border_style(
                     Style::default()
                         .fg(theme::GOOSE_VIOLET)
+                        .add_modifier(Modifier::BOLD),
+                )
+                .style(Style::default().bg(theme::BG)),
+        );
+    frame.render_widget(modal, popup);
+}
+
+fn draw_update_modal(frame: &mut Frame, area: Rect, release: &ReleaseInfo, in_progress: bool) {
+    let popup = centered_rect(58, 8, area);
+    frame.render_widget(Clear, popup);
+
+    let action_line = if in_progress {
+        Line::from(Span::styled(
+            " Downloading & verifying SHA-256... ",
+            Style::default()
+                .fg(theme::GOOSE_BLUE)
+                .add_modifier(Modifier::BOLD),
+        ))
+    } else {
+        Line::from(vec![
+            Span::styled(
+                " [Y / Enter] Update Now ",
+                Style::default()
+                    .fg(theme::BG)
+                    .bg(theme::GOOSE_BLUE)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::raw("    "),
+            Span::styled(
+                " [N / Esc] Later ",
+                Style::default().fg(theme::MUTED).bg(theme::SURFACE),
+            ),
+        ])
+    };
+
+    let lines = vec![
+        Line::from(Span::styled(
+            format!(
+                "Update available: v{} -> v{}",
+                tuf_controls_core::update::CURRENT_VERSION,
+                release.version
+            ),
+            Style::default().fg(theme::TEXT),
+        )),
+        Line::from(Span::styled(
+            release.html_url.as_str(),
+            Style::default().fg(theme::MUTED),
+        )),
+        Line::from(""),
+        action_line,
+    ];
+
+    let modal = Paragraph::new(lines)
+        .alignment(Alignment::Center)
+        .wrap(Wrap { trim: true })
+        .block(
+            Block::bordered()
+                .title(" Update Available ")
+                .title_alignment(Alignment::Center)
+                .border_type(BorderType::Rounded)
+                .border_style(
+                    Style::default()
+                        .fg(theme::GOOSE_BLUE)
                         .add_modifier(Modifier::BOLD),
                 )
                 .style(Style::default().bg(theme::BG)),

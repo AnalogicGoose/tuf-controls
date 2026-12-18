@@ -191,6 +191,15 @@ impl ksni::Tray for TufTray {
             .into(),
             MenuItem::Separator,
             StandardItem {
+                label: match &self.summary.available_update {
+                    Some(v) => format!("Update Available (v{v})..."),
+                    None => "Check for Updates".to_string(),
+                },
+                activate: Box::new(|this: &mut Self| this.send(TrayCommand::CheckForUpdates)),
+                ..Default::default()
+            }
+            .into(),
+            StandardItem {
                 label: "Reboot...".into(),
                 activate: Box::new(|this: &mut Self| this.send(TrayCommand::RequestReboot)),
                 ..Default::default()
@@ -285,6 +294,7 @@ mod tests {
             battery_limit: Some(80),
             pending_reboot: false,
             window_open: true,
+            available_update: None,
         }
     }
 

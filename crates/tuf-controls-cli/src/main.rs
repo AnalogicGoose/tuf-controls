@@ -8,6 +8,7 @@ use tuf_controls_core::error::HardwareError;
 use tuf_controls_core::gpu::{GpuChangeOutcome, GpuMode, MuxMode};
 use tuf_controls_core::keyboard::{RgbColor, RgbMode, RgbSpeed};
 use tuf_controls_core::profile::PerformanceProfile;
+use tuf_controls_core::update::{self, InstallOutcome, UpdateStatus};
 use tuf_controls_core::{battery, gpu, keyboard, power, profile, sensors};
 
 const AFTER_HELP: &str = "\
@@ -20,7 +21,8 @@ Examples:
   tuf-controls gpu eco                 Switch to iGPU-only Eco mode
   tuf-controls mux dgpu --reboot       Switch MUX to dGPU and reboot
   tuf-controls kbd brightness 2        Set keyboard brightness to Medium
-  tuf-controls kbd rgb static \"#ffaa00\" Set TUF RGB effect and color";
+  tuf-controls kbd rgb static \"#ffaa00\" Set TUF RGB effect and color
+  tuf-controls update                  Check GitHub for a new release and update";
 
 fn cli_styles() -> Styles {
     Styles::styled()
@@ -106,6 +108,17 @@ enum Commands {
 
     /// Reboot the system cleanly via systemd-logind / elogind
     Reboot {
+        /// Skip the [y/N] confirmation prompt
+        #[arg(short, long)]
+        yes: bool,
+    },
+
+    /// Check GitHub Releases for a newer version and optionally install it
+    Update {
+        /// Check for updates without downloading or installing
+        #[arg(long)]
+        check: bool,
+
         /// Skip the [y/N] confirmation prompt
         #[arg(short, long)]
         yes: bool,
@@ -296,6 +309,69 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
                 println!("Reboot cancelled.");
             }
             Ok(())
+        }
+
+        Commands::Update { check, yes } => handle_update(check, yes),
+    }
+}
+
+fn handle_update(check_only: bool, auto_yes: bool) -> Result<(), HardwareError> {
+    println!("Checking GitHub Releases ({})...", update::GITHUB_REPO);
+    match update::check_for_update()? {
+        UpdateStatus::UpToDate {
+            current,
+            latest: None,
+        } => {
+            println!("tuf-controls v{current} is up to date (no GitHub releases published yet).");
+            Ok(())
+        }
+        UpdateStatus::UpToDate {
+            current,
+            latest: Some(latest),
+        } => {
+            println!("tuf-controls v{current} is up to date (latest: v{latest}).");
+            Ok(())
+        }
+        UpdateStatus::UpdateAvailable { current, release } => {
+            println!(
+                "Update available: v{current} -> v{} ({})",
+                release.version, release.html_url
+            );
+            if !release.notes.is_empty() {
+                println!("\nRelease notes:\n{}", release.notes);
+            }
+            if check_only {
+                return Ok(());
+            }
+
+            let prompt = format!("Download and install v{} now? [y/N]: ", release.version);
+            if !auto_yes && !prompt_yes_no(&prompt) {
+                println!("Update cancelled.");
+                return Ok(());
+            }
+
+            println!("Downloading and verifying v{}...", release.version);
+            match update::install_release(&release)? {
+                InstallOutcome::Installed {
+                    version,
+                    updated_binaries,
+                } => {
+                    println!("Updated to v{version}!");
+                    for path in updated_binaries {
+                        println!("  - {}", path.display());
+                    }
+                    Ok(())
+                }
+                InstallOutcome::ManualRequired {
+                    version,
+                    release_url,
+                    reason,
+                } => {
+                    println!("Manual update required for v{version}: {reason}");
+                    println!("Download from: {release_url}");
+                    Ok(())
+                }
+            }
         }
     }
 }

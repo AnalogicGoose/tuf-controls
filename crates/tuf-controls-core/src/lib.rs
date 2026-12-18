@@ -6,3 +6,4 @@ pub mod power;
 pub mod profile;
 pub mod sensors;
 pub mod sysfs;
+pub mod update;
