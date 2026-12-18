@@ -13,6 +13,8 @@ use tuf_controls_core::{battery, gpu, keyboard, power, profile, sensors};
 const AFTER_HELP: &str = "\
 Examples:
   tuf-controls                         Show live hardware status
+  tuf-controls tui                     Launch interactive terminal UI
+  tuf-controls gui                     Launch desktop GUI + system tray
   tuf-controls profile turbo           Switch performance profile
   tuf-controls battery 80              Cap battery charge at 80%
   tuf-controls gpu eco                 Switch to iGPU-only Eco mode
@@ -52,6 +54,17 @@ enum Commands {
 
     /// Launch the interactive terminal dashboard (TUI)
     Tui,
+
+    /// Launch the cross-DE desktop GUI & system tray
+    Gui {
+        /// Start hidden in the system tray when a tray host is available
+        #[arg(long)]
+        minimized: bool,
+
+        /// Disable the StatusNotifierItem system tray and run as a standalone window
+        #[arg(long)]
+        no_tray: bool,
+    },
 
     /// Get or set performance profile (silent, balanced, turbo)
     Profile {
@@ -142,6 +155,13 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
         }
 
         Commands::Tui => tuf_controls_tui::run(),
+
+        Commands::Gui { minimized, no_tray } => {
+            tuf_controls_gui::run(tuf_controls_gui::GuiOptions {
+                start_minimized: minimized,
+                enable_tray: !no_tray,
+            })
+        }
 
         Commands::Profile { target: None } => {
             let current = profile::read_current()?;
