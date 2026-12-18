@@ -276,6 +276,7 @@ pub enum Message {
     RestartApp,
 
     ToggleRunOnStartup(bool),
+    HotkeyToggleWindow,
 
     KeyPressed(iced::keyboard::Event),
 }

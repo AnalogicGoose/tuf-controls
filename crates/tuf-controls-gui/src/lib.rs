@@ -1,4 +1,5 @@
 pub mod autostart;
+pub mod hotkey;
 pub mod icon;
 pub mod state;
 pub mod theme;
@@ -505,6 +506,19 @@ fn update(state: &mut GuiState, message: Message) -> Task<Message> {
                 Task::none()
             }
         },
+        Message::HotkeyToggleWindow => {
+            if let Some(id) = state.window_id {
+                if state.tray_active {
+                    let close_task = close_dashboard(state);
+                    Task::batch([close_task, sync_tray_task(state)])
+                } else {
+                    window::gain_focus(id)
+                }
+            } else {
+                let open_task = open_dashboard(state);
+                Task::batch([open_task, sync_tray_task(state)])
+            }
+        }
 
         Message::KeyPressed(event) => handle_key_event(state, event),
     }
@@ -727,6 +741,7 @@ fn subscription(state: &GuiState) -> Subscription<Message> {
         window::close_requests().map(Message::WindowCloseRequested),
         window::close_events().map(Message::WindowClosed),
         signal_subscription(),
+        hotkey_subscription(),
     ];
 
     if state.window_id.is_some() {
@@ -772,6 +787,26 @@ fn tray_stream() -> impl iced::futures::Stream<Item = Message> {
 
 fn signal_subscription() -> Subscription<Message> {
     Subscription::run(signal_stream)
+}
+
+fn hotkey_subscription() -> Subscription<Message> {
+    Subscription::run(hotkey_stream)
+}
+
+fn hotkey_stream() -> impl iced::futures::Stream<Item = Message> {
+    stream::channel(8, async move |mut output| {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let opened = hotkey::spawn_listener(tx);
+        if opened == 0 {
+            std::future::pending::<()>().await;
+            return;
+        }
+        while rx.recv().await.is_some() {
+            if output.send(Message::HotkeyToggleWindow).await.is_err() {
+                break;
+            }
+        }
+    })
 }
 
 fn signal_stream() -> impl iced::futures::Stream<Item = Message> {
