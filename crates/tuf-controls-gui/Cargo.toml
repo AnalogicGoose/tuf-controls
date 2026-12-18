@@ -1,0 +1,19 @@
+[package]
+name = "tuf-controls-gui"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "tuf_controls_gui"
+path = "src/lib.rs"
+
+[[bin]]
+name = "tuf-controls-gui"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.6", features = ["derive"] }
+iced = { version = "0.14", default-features = false, features = ["tiny-skia", "crisp", "svg", "tokio", "x11", "wayland"] }
+ksni = "0.3"
+tokio = { version = "1", features = ["rt", "sync", "signal", "time"] }
+tuf-controls-core = { path = "../tuf-controls-core" }

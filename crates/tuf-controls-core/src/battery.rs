@@ -1,5 +1,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use crate::error::HardwareError;
 use crate::sysfs;
@@ -94,7 +95,43 @@ pub fn set_charge_limit_in(dir: &Path, limit_percent: u8) -> Result<(), Hardware
 
 pub fn set_charge_limit(limit_percent: u8) -> Result<(), HardwareError> {
     let path = find_battery_path()?;
-    set_charge_limit_in(&path, limit_percent)
+    set_charge_limit_in(&path, limit_percent)?;
+    notify_desktop_daemons(&path, limit_percent);
+    Ok(())
+}
+
+fn notify_desktop_daemons(bat_path: &Path, limit_percent: u8) {
+    // 1. Best-effort sync with KDE PowerDevil (silently ignored on non-KDE DEs).
+    let _ = Command::new("busctl")
+        .args([
+            "--user",
+            "call",
+            "org.kde.Solid.PowerManagement",
+            "/org/kde/Solid/PowerManagement",
+            "org.kde.Solid.PowerManagement",
+            "reparseConfiguration",
+        ])
+        .output();
+
+    // 2. Best-effort refresh on UPower if supported.
+    if let Some(bat_name) = bat_path.file_name().and_then(|n| n.to_str()) {
+        let obj_path = format!("/org/freedesktop/UPower/devices/battery_{bat_name}");
+        let _ = Command::new("busctl")
+            .args([
+                "--system",
+                "call",
+                "org.freedesktop.UPower",
+                &obj_path,
+                "org.freedesktop.UPower.Device",
+                "Refresh",
+            ])
+            .output();
+    }
+
+    // 3. Best-effort persist via asusd (`asusctl`) if installed.
+    let _ = Command::new("asusctl")
+        .args(["battery", "limit", &limit_percent.to_string()])
+        .output();
 }
 
 #[cfg(test)]

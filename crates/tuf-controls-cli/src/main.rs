@@ -8,17 +8,21 @@ use tuf_controls_core::error::HardwareError;
 use tuf_controls_core::gpu::{GpuChangeOutcome, GpuMode, MuxMode};
 use tuf_controls_core::keyboard::{RgbColor, RgbMode, RgbSpeed};
 use tuf_controls_core::profile::PerformanceProfile;
+use tuf_controls_core::update::{self, InstallOutcome, UpdateStatus};
 use tuf_controls_core::{battery, gpu, keyboard, power, profile, sensors};
 
 const AFTER_HELP: &str = "\
 Examples:
   tuf-controls                         Show live hardware status
+  tuf-controls tui                     Launch interactive terminal UI
+  tuf-controls gui                     Launch desktop GUI + system tray
   tuf-controls profile turbo           Switch performance profile
   tuf-controls battery 80              Cap battery charge at 80%
   tuf-controls gpu eco                 Switch to iGPU-only Eco mode
   tuf-controls mux dgpu --reboot       Switch MUX to dGPU and reboot
   tuf-controls kbd brightness 2        Set keyboard brightness to Medium
-  tuf-controls kbd rgb static \"#ffaa00\" Set TUF RGB effect and color";
+  tuf-controls kbd rgb static \"#ffaa00\" Set TUF RGB effect and color
+  tuf-controls update                  Check GitHub for a new release and update";
 
 fn cli_styles() -> Styles {
     Styles::styled()
@@ -49,6 +53,20 @@ struct Cli {
 enum Commands {
     /// Show live hardware status (default when no subcommand is given)
     Status,
+
+    /// Launch the interactive terminal dashboard (TUI)
+    Tui,
+
+    /// Launch the cross-DE desktop GUI & system tray
+    Gui {
+        /// Start hidden in the system tray when a tray host is available
+        #[arg(long)]
+        minimized: bool,
+
+        /// Disable the StatusNotifierItem system tray and run as a standalone window
+        #[arg(long)]
+        no_tray: bool,
+    },
 
     /// Get or set performance profile (silent, balanced, turbo)
     Profile {
@@ -90,6 +108,17 @@ enum Commands {
 
     /// Reboot the system cleanly via systemd-logind / elogind
     Reboot {
+        /// Skip the [y/N] confirmation prompt
+        #[arg(short, long)]
+        yes: bool,
+    },
+
+    /// Check GitHub Releases for a newer version and optionally install it
+    Update {
+        /// Check for updates without downloading or installing
+        #[arg(long)]
+        check: bool,
+
         /// Skip the [y/N] confirmation prompt
         #[arg(short, long)]
         yes: bool,
@@ -137,17 +166,29 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             print_status();
             Ok(())
         }
+
+        Commands::Tui => tuf_controls_tui::run(),
+
+        Commands::Gui { minimized, no_tray } => {
+            tuf_controls_gui::run(tuf_controls_gui::GuiOptions {
+                start_minimized: minimized,
+                enable_tray: !no_tray,
+            })
+        }
+
         Commands::Profile { target: None } => {
             let current = profile::read_current()?;
             println!("Performance Profile: {current}");
             Ok(())
         }
+
         Commands::Profile { target: Some(name) } => {
             let target = PerformanceProfile::from_user_input(&name)?;
             profile::set_current(target)?;
             println!("Performance Profile set to {target}.");
             Ok(())
         }
+
         Commands::Battery { limit: None } => {
             let bat = battery::read_info()?;
             let limit = match bat.charge_limit_percent {
@@ -160,11 +201,13 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             );
             Ok(())
         }
+
         Commands::Battery { limit: Some(pct) } => {
             battery::set_charge_limit(pct)?;
             println!("Battery charge limit set to {pct}%.");
             Ok(())
         }
+
         Commands::Mux {
             target: None,
             reboot: _,
@@ -181,6 +224,7 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             );
             Ok(())
         }
+
         Commands::Mux {
             target: Some(name),
             reboot,
@@ -189,6 +233,7 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             let outcome = gpu::set_mux(target)?;
             handle_gpu_outcome(&format!("GPU MUX -> {target}"), outcome, reboot)
         }
+
         Commands::Gpu {
             target: None,
             reboot: _,
@@ -204,6 +249,7 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             );
             Ok(())
         }
+
         Commands::Gpu {
             target: Some(name),
             reboot,
@@ -212,16 +258,24 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             let outcome = gpu::set_mode(target)?;
             handle_gpu_outcome(&format!("GPU Mode -> {target}"), outcome, reboot)
         }
+
         Commands::Kbd { action: None } => {
             let kbd = keyboard::read_status()?;
+            let rgb = match (kbd.supports_tuf_rgb, kbd.active_rgb) {
+                (true, Some(state)) => format!("TUF RGB: {state}"),
+                (true, None) => "TUF RGB".to_string(),
+                (false, _) => "single-color".to_string(),
+            };
             println!(
-                "Keyboard Backlight: {}/{} ({})",
+                "Keyboard Backlight: {}/{} ({}, {})",
                 kbd.brightness,
                 kbd.max_brightness,
-                kbd.level_label()
+                kbd.level_label(),
+                rgb
             );
             Ok(())
         }
+
         Commands::Kbd {
             action: Some(KbdAction::Brightness { level }),
         } => {
@@ -229,6 +283,7 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             println!("Keyboard brightness set to {level}.");
             Ok(())
         }
+
         Commands::Kbd {
             action:
                 Some(KbdAction::Rgb {
@@ -245,6 +300,7 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
             println!("Keyboard RGB updated.");
             Ok(())
         }
+
         Commands::Reboot { yes } => {
             if yes || prompt_yes_no("Reboot the system now? [y/N]: ") {
                 println!("Rebooting...");
@@ -253,6 +309,69 @@ fn run(cli: Cli) -> Result<(), HardwareError> {
                 println!("Reboot cancelled.");
             }
             Ok(())
+        }
+
+        Commands::Update { check, yes } => handle_update(check, yes),
+    }
+}
+
+fn handle_update(check_only: bool, auto_yes: bool) -> Result<(), HardwareError> {
+    println!("Checking GitHub Releases ({})...", update::GITHUB_REPO);
+    match update::check_for_update()? {
+        UpdateStatus::UpToDate {
+            current,
+            latest: None,
+        } => {
+            println!("tuf-controls v{current} is up to date (no GitHub releases published yet).");
+            Ok(())
+        }
+        UpdateStatus::UpToDate {
+            current,
+            latest: Some(latest),
+        } => {
+            println!("tuf-controls v{current} is up to date (latest: v{latest}).");
+            Ok(())
+        }
+        UpdateStatus::UpdateAvailable { current, release } => {
+            println!(
+                "Update available: v{current} -> v{} ({})",
+                release.version, release.html_url
+            );
+            if !release.notes.is_empty() {
+                println!("\nRelease notes:\n{}", release.notes);
+            }
+            if check_only {
+                return Ok(());
+            }
+
+            let prompt = format!("Download and install v{} now? [y/N]: ", release.version);
+            if !auto_yes && !prompt_yes_no(&prompt) {
+                println!("Update cancelled.");
+                return Ok(());
+            }
+
+            println!("Downloading and verifying v{}...", release.version);
+            match update::install_release(&release)? {
+                InstallOutcome::Installed {
+                    version,
+                    updated_binaries,
+                } => {
+                    println!("Updated to v{version}!");
+                    for path in updated_binaries {
+                        println!("  - {}", path.display());
+                    }
+                    Ok(())
+                }
+                InstallOutcome::ManualRequired {
+                    version,
+                    release_url,
+                    reason,
+                } => {
+                    println!("Manual update required for v{version}: {reason}");
+                    println!("Download from: {release_url}");
+                    Ok(())
+                }
+            }
         }
     }
 }
@@ -382,10 +501,10 @@ fn print_status() {
 
     match keyboard::read_status() {
         Ok(kbd) => {
-            let rgb = if kbd.supports_tuf_rgb {
-                "TUF RGB"
-            } else {
-                "single-color"
+            let rgb = match (kbd.supports_tuf_rgb, kbd.active_rgb) {
+                (true, Some(state)) => format!("TUF RGB: {state}"),
+                (true, None) => "TUF RGB".to_string(),
+                (false, _) => "single-color".to_string(),
             };
             println!(
                 "Keyboard Backlight  : {}/{} ({}, {})",
