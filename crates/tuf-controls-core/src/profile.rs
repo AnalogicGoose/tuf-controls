@@ -1,5 +1,6 @@
 use std::fmt;
 use std::path::Path;
+use std::process::Command;
 use std::str::FromStr;
 
 use crate::error::HardwareError;
@@ -19,6 +20,14 @@ impl PerformanceProfile {
     pub fn as_sysfs_str(&self) -> &'static str {
         match self {
             Self::Silent => "quiet",
+            Self::Balanced => "balanced",
+            Self::Turbo => "performance",
+        }
+    }
+
+    pub fn as_ppd_str(&self) -> &'static str {
+        match self {
+            Self::Silent => "power-saver",
             Self::Balanced => "balanced",
             Self::Turbo => "performance",
         }
@@ -106,11 +115,57 @@ pub fn set_profile_at(
 }
 
 pub fn set_current(profile: PerformanceProfile) -> Result<(), HardwareError> {
-    set_profile_at(
-        Path::new(PLATFORM_PROFILE_PATH),
-        Path::new(PLATFORM_PROFILE_CHOICES_PATH),
-        profile,
-    )
+    set_current_with_osd(profile, true)
+}
+
+pub fn set_current_with_osd(
+    profile: PerformanceProfile,
+    show_osd: bool,
+) -> Result<(), HardwareError> {
+    if !set_via_power_profiles_daemon(profile) {
+        set_profile_at(
+            Path::new(PLATFORM_PROFILE_PATH),
+            Path::new(PLATFORM_PROFILE_CHOICES_PATH),
+            profile,
+        )?;
+    }
+
+    if show_osd {
+        notify_kde_profile_osd(profile);
+    }
+
+    Ok(())
+}
+
+fn notify_kde_profile_osd(profile: PerformanceProfile) {
+    let _ = Command::new("busctl")
+        .args([
+            "--user",
+            "call",
+            "org.kde.plasmashell",
+            "/org/kde/osdService",
+            "org.kde.osdService",
+            "powerProfileChanged",
+            "s",
+            profile.as_ppd_str(),
+        ])
+        .output();
+}
+
+fn set_via_power_profiles_daemon(profile: PerformanceProfile) -> bool {
+    Command::new("busctl")
+        .args([
+            "--system",
+            "set-property",
+            "org.freedesktop.UPower.PowerProfiles",
+            "/org/freedesktop/UPower/PowerProfiles",
+            "org.freedesktop.UPower.PowerProfiles",
+            "ActiveProfile",
+            "s",
+            profile.as_ppd_str(),
+        ])
+        .output()
+        .is_ok_and(|out| out.status.success())
 }
 
 #[cfg(test)]
@@ -182,5 +237,12 @@ mod tests {
             PerformanceProfile::Silent
         );
         assert!(PerformanceProfile::from_user_input("ultra").is_err());
+    }
+
+    #[test]
+    fn maps_to_power_profiles_daemon_names() {
+        assert_eq!(PerformanceProfile::Silent.as_ppd_str(), "power-saver");
+        assert_eq!(PerformanceProfile::Balanced.as_ppd_str(), "balanced");
+        assert_eq!(PerformanceProfile::Turbo.as_ppd_str(), "performance");
     }
 }
