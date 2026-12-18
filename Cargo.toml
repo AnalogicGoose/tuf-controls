@@ -4,6 +4,7 @@ members = [
     "crates/tuf-controls-core",
     "crates/tuf-controls-cli",
     "crates/tuf-controls-tui",
+    "crates/tuf-controls-gui",
 ]
 
 [workspace.package]

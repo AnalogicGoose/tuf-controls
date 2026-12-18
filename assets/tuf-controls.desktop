@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=tuf-controls
+Comment=Minimalistic Linux hardware control for ASUS laptops
+Exec=tuf-controls-gui
+Icon=tuf-controls
+StartupWMClass=tuf-controls
+Terminal=false
+Categories=System;Settings;HardwareSettings;

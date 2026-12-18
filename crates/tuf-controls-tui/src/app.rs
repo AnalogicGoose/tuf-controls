@@ -6,6 +6,7 @@ use tuf_controls_core::keyboard::{self, KeyboardStatus, RgbColor, RgbMode, RgbSp
 use tuf_controls_core::power;
 use tuf_controls_core::profile::{self, PerformanceProfile};
 use tuf_controls_core::sensors::{self, SensorSnapshot};
+use tuf_controls_core::update::{InstallOutcome, ReleaseInfo, UpdateStatus};
 
 #[derive(Debug, Clone)]
 pub struct HardwareSnapshot {
@@ -105,6 +106,9 @@ pub struct App {
     pub snapshot: HardwareSnapshot,
     pub toast: Option<Toast>,
     pub confirm_reboot: Option<String>,
+    pub available_update: Option<ReleaseInfo>,
+    pub confirm_update: Option<ReleaseInfo>,
+    pub update_in_progress: bool,
     pub rgb_preset_index: usize,
     pub last_rgb: Option<RgbState>,
     pub should_quit: bool,
@@ -116,6 +120,9 @@ impl App {
             snapshot: HardwareSnapshot::poll(),
             toast: None,
             confirm_reboot: None,
+            available_update: None,
+            confirm_update: None,
+            update_in_progress: false,
             rgb_preset_index: 0,
             last_rgb: None,
             should_quit: false,
@@ -266,6 +273,71 @@ impl App {
             Err(err) => self.set_toast(ToastKind::Error, err.to_string()),
         }
     }
+
+    pub fn open_update_modal(&mut self, release: ReleaseInfo) {
+        self.confirm_update = Some(release);
+    }
+
+    pub fn cancel_update_modal(&mut self) {
+        self.confirm_update = None;
+        self.set_toast(ToastKind::Info, "Update postponed");
+    }
+
+    pub fn apply_update_check(&mut self, manual: bool, result: Result<UpdateStatus, String>) {
+        match result {
+            Ok(UpdateStatus::UpdateAvailable { release, .. }) => {
+                let ver = release.version.clone();
+                self.available_update = Some(release.clone());
+                if manual {
+                    self.open_update_modal(release);
+                } else {
+                    self.set_toast(
+                        ToastKind::Info,
+                        format!("Update v{ver} available — press [U] to update"),
+                    );
+                }
+            }
+            Ok(UpdateStatus::UpToDate { current, .. }) => {
+                self.available_update = None;
+                if manual {
+                    self.set_toast(
+                        ToastKind::Success,
+                        format!("tuf-controls v{current} is up to date"),
+                    );
+                }
+            }
+            Err(err) => {
+                if manual {
+                    self.set_toast(ToastKind::Error, err);
+                }
+            }
+        }
+    }
+
+    pub fn apply_update_install(&mut self, result: Result<InstallOutcome, String>) {
+        self.update_in_progress = false;
+        self.confirm_update = None;
+        match result {
+            Ok(InstallOutcome::Installed { version, .. }) => {
+                self.available_update = None;
+                self.set_toast(
+                    ToastKind::Success,
+                    format!("Updated to v{version} — restart TUI to use the new version"),
+                );
+            }
+            Ok(InstallOutcome::ManualRequired {
+                version,
+                release_url,
+                reason,
+            }) => {
+                self.set_toast(
+                    ToastKind::Warning,
+                    format!("Update v{version}: {reason} ({release_url})"),
+                );
+            }
+            Err(err) => self.set_toast(ToastKind::Error, err),
+        }
+    }
 }
 
 impl Default for App {
@@ -306,5 +378,35 @@ mod tests {
     #[test]
     fn rgb_presets_list_is_non_empty() {
         assert!(!RGB_PRESETS.is_empty());
+    }
+
+    #[test]
+    fn update_check_and_modal_flow_cleanly() {
+        let mut app = App::new();
+        let release = ReleaseInfo {
+            tag: "v0.2.0".to_string(),
+            version: "0.2.0".parse().unwrap(),
+            html_url: "https://example.com".to_string(),
+            notes: "Bugfixes".to_string(),
+            archive_asset: None,
+            checksums_asset: None,
+        };
+
+        app.apply_update_check(
+            false,
+            Ok(UpdateStatus::UpdateAvailable {
+                current: "0.1.0".parse().unwrap(),
+                release: release.clone(),
+            }),
+        );
+        assert!(app.available_update.is_some());
+        assert!(app.confirm_update.is_none());
+
+        app.open_update_modal(release);
+        assert!(app.confirm_update.is_some());
+
+        app.cancel_update_modal();
+        assert!(app.confirm_update.is_none());
+        assert_eq!(app.toast.as_ref().unwrap().kind, ToastKind::Info);
     }
 }
