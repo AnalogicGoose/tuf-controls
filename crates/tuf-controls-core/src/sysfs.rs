@@ -20,6 +20,11 @@ pub fn read_parsed<T: FromStr>(path: impl AsRef<Path>) -> Result<T, HardwareErro
     })
 }
 
+pub fn write_value(path: impl AsRef<Path>, value: &str) -> Result<(), HardwareError> {
+    let path = path.as_ref();
+    fs::write(path, value).map_err(|err| HardwareError::from_io(path.to_path_buf(), err))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -50,5 +55,16 @@ mod tests {
         let _ = fs::remove_file(&path);
 
         assert!(matches!(result, Err(HardwareError::Parse { .. })));
+    }
+
+    #[test]
+    fn writes_and_reads_back_value() {
+        let path = std::env::temp_dir().join("tuf_controls_test_write.txt");
+
+        write_value(&path, "80").unwrap();
+        let read_back = read_parsed::<u8>(&path);
+        let _ = fs::remove_file(&path);
+
+        assert_eq!(read_back.unwrap(), 80);
     }
 }

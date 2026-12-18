@@ -6,6 +6,9 @@ use crate::sysfs;
 
 pub const POWER_SUPPLY_DIR: &str = "/sys/class/power_supply";
 
+pub const MIN_CHARGE_LIMIT: u8 = 60;
+pub const MAX_CHARGE_LIMIT: u8 = 100;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BatteryInfo {
     pub name: String,
@@ -74,6 +77,26 @@ pub fn read_info() -> Result<BatteryInfo, HardwareError> {
     read_from_dir(&path)
 }
 
+pub fn set_charge_limit_in(dir: &Path, limit_percent: u8) -> Result<(), HardwareError> {
+    if !(MIN_CHARGE_LIMIT..=MAX_CHARGE_LIMIT).contains(&limit_percent) {
+        return Err(HardwareError::InvalidInput(format!(
+            "battery charge limit must be between {MIN_CHARGE_LIMIT}% and {MAX_CHARGE_LIMIT}%, got {limit_percent}%"
+        )));
+    }
+
+    let threshold_path = dir.join("charge_control_end_threshold");
+    if !threshold_path.exists() {
+        return Err(HardwareError::NotFound(threshold_path));
+    }
+
+    sysfs::write_value(&threshold_path, &limit_percent.to_string())
+}
+
+pub fn set_charge_limit(limit_percent: u8) -> Result<(), HardwareError> {
+    let path = find_battery_path()?;
+    set_charge_limit_in(&path, limit_percent)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -130,5 +153,44 @@ mod tests {
         let _ = fs::remove_dir_all(&base);
 
         assert_eq!(found.unwrap().file_name().unwrap(), "BAT0");
+    }
+
+    #[test]
+    fn rejects_out_of_range_charge_limit() {
+        let dir = std::env::temp_dir().join("tuf_controls_test_bat_range");
+        assert!(matches!(
+            set_charge_limit_in(&dir, 50),
+            Err(HardwareError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            set_charge_limit_in(&dir, 105),
+            Err(HardwareError::InvalidInput(_))
+        ));
+    }
+
+    #[test]
+    fn writes_valid_charge_limit() {
+        let dir = std::env::temp_dir().join("tuf_controls_test_bat_write");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("charge_control_end_threshold"), "100\n").unwrap();
+
+        set_charge_limit_in(&dir, 80).unwrap();
+        let written: u8 = sysfs::read_parsed(dir.join("charge_control_end_threshold")).unwrap();
+        let _ = fs::remove_dir_all(&dir);
+
+        assert_eq!(written, 80);
+    }
+
+    #[test]
+    fn missing_threshold_file_returns_not_found() {
+        let dir = std::env::temp_dir().join("tuf_controls_test_bat_no_threshold");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        let result = set_charge_limit_in(&dir, 80);
+        let _ = fs::remove_dir_all(&dir);
+
+        assert!(matches!(result, Err(HardwareError::NotFound(_))));
     }
 }

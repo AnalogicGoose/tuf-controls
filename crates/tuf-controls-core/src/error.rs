@@ -6,8 +6,11 @@ use std::path::PathBuf;
 pub enum HardwareError {
     NotFound(PathBuf),
     PermissionDenied(PathBuf),
+    InvalidInput(String),
+    UnsafeOperation(String),
     Io { path: PathBuf, source: io::Error },
     Parse { path: PathBuf, value: String },
+    CommandFailed { command: String, message: String },
 }
 
 impl HardwareError {
@@ -26,18 +29,19 @@ impl fmt::Display for HardwareError {
             Self::NotFound(path) => {
                 write!(f, "hardware path not found: {}", path.display())
             }
-            Self::PermissionDenied(path) => {
-                write!(
-                    f,
-                    "permission denied accessing {} (check udev rules)",
-                    path.display()
-                )
-            }
-            Self::Io { path, source } => {
-                write!(f, "I/O error on {}: {}", path.display(), source)
-            }
+            Self::PermissionDenied(path) => write!(
+                f,
+                "permission denied accessing {} (check udev rules)",
+                path.display()
+            ),
+            Self::Io { path, source } => write!(f, "I/O error on {}: {}", path.display(), source),
             Self::Parse { path, value } => {
                 write!(f, "unexpected value '{}' in {}", value, path.display())
+            }
+            Self::InvalidInput(msg) => write!(f, "invalid input: {msg}"),
+            Self::UnsafeOperation(msg) => write!(f, "unsafe operation blocked: {msg}"),
+            Self::CommandFailed { command, message } => {
+                write!(f, "command '{command}' failed: {message}")
             }
         }
     }
