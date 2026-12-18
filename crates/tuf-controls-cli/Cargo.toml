@@ -1,0 +1,11 @@
+[package]
+name = "tuf-controls-cli"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "tuf-controls"
+path = "src/main.rs"
+
+[dependencies]
+tuf-controls-core = { path = "../tuf-controls-core" }

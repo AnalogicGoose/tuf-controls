@@ -1,0 +1,23 @@
+# Rust / Cargo build artifacts
+/target
+**/*.rs.bk
+*.pdb
+
+# Note: For binary apps (our CLI & GUI), Cargo.lock is intentionally tracked
+# so builds stay reproducible.
+
+# Editor / IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS clutter
+.DS_Store
+Thumbs.db
+
+# Local environment / logs
+.env
+.env.local
+*.log
