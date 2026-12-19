@@ -1,55 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="tuf-controls — ASUS laptop control for Linux">
-  <defs>
-    <linearGradient id="bg-light" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#F6F8FA"/>
-      <stop offset="100%" stop-color="#FFFFFF"/>
-    </linearGradient>
-    <radialGradient id="glow-light" cx="15%" cy="50%" r="45%">
-      <stop offset="0%" stop-color="#0969DA" stop-opacity="0.10"/>
-      <stop offset="100%" stop-color="#0969DA" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="grid-light" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1F2328" stroke-opacity="0.04" stroke-width="1"/>
-    </pattern>
-  </defs>
-
-  <rect x="0" y="0" width="1200" height="300" rx="18" fill="url(#bg-light)"/>
-  <rect x="0" y="0" width="1200" height="300" rx="18" fill="url(#grid-light)"/>
-  <rect x="0" y="0" width="1200" height="300" rx="18" fill="url(#glow-light)"/>
-  <rect x="1" y="1" width="1198" height="298" rx="17" fill="none" stroke="#D0D7DE" stroke-width="1.5"/>
-
-  <!-- Left Gauge Badge matching assets/tuf-controls.svg -->
-  <g transform="translate(88, 70) scale(1.25)">
-    <rect x="8" y="8" width="112" height="112" rx="26" fill="#1E1E1E" stroke="#3A3A3A" stroke-width="4"/>
-    <path d="M 32 84 A 40 40 0 1 1 96 84" fill="none" stroke="#353535" stroke-width="10" stroke-linecap="round"/>
-    <path d="M 32 84 A 40 40 0 0 1 94 42" fill="none" stroke="#45A7F5" stroke-width="10" stroke-linecap="round"/>
-    <line x1="64" y1="68" x2="88" y2="44" stroke="#F0F0F0" stroke-width="7" stroke-linecap="round"/>
-    <circle cx="64" cy="68" r="8" fill="#F0F0F0"/>
-  </g>
-
-  <!-- Right Brand Typography -->
-  <text x="292" y="128" fill="#1F2328" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="68" font-weight="700" letter-spacing="-1.5">tuf-controls</text>
-
-  <text x="294" y="170" fill="#57606A" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="500" letter-spacing="1.6">ASUS LAPTOP CONTROL FOR LINUX  &#183;  CLI &#183; TUI &#183; DESKTOP GUI</text>
-
-  <!-- Technical Pills -->
-  <g transform="translate(294, 198)">
-    <rect x="0" y="0" width="194" height="36" rx="8" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.2"/>
-    <circle cx="18" cy="18" r="4.5" fill="#0969DA"/>
-    <text x="32" y="23" fill="#24292F" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="500">tiny-skia CPU-Only</text>
-
-    <rect x="208" y="0" width="178" height="36" rx="8" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.2"/>
-    <circle cx="226" cy="18" r="4.5" fill="#1A7F37"/>
-    <text x="240" y="23" fill="#24292F" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="500">dGPU Sleep-Safe</text>
-
-    <rect x="400" y="0" width="160" height="36" rx="8" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.2"/>
-    <circle cx="418" cy="18" r="4.5" fill="#9A6700"/>
-    <text x="432" y="23" fill="#24292F" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="500">Wayland + X11</text>
-
-    <rect x="574" y="0" width="150" height="36" rx="8" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="1.2"/>
-    <text x="649" y="23" text-anchor="middle" fill="#57606A" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="500">Rust 2024</text>
-  </g>
-
-  <!-- Subtle Right Corner Version Tag -->
-  <text x="1156" y="48" text-anchor="end" fill="#6E7781" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14">v0.1.2</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" fill="none">
+  <rect width="1200" height="420" rx="28" fill="#F5F5F7" />
+  <image x="548.0" y="52" width="104" height="104" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+CiAgPHJlY3QgeD0iOCIgeT0iOCIgd2lkdGg9IjExMiIgaGVpZ2h0PSIxMTIiIHJ4PSIyNiIgZmlsbD0iIzFDMUMxQyIgc3Ryb2tlPSIjM0EzQTNBIiBzdHJva2Utd2lkdGg9IjQiLz4KICA8cGF0aCBkPSJNIDMyIDg0IEEgNDAgNDAgMCAxIDEgOTYgODQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzMzMzMzMyIgc3Ryb2tlLXdpZHRoPSIxMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTSAzMiA4NCBBIDQwIDQwIDAgMCAxIDk0IDQyIiBmaWxsPSJub25lIiBzdHJva2U9IiM0NUE3RjUiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxsaW5lIHgxPSI2NCIgeTE9IjY4IiB4Mj0iODgiIHkyPSI0NCIgc3Ryb2tlPSIjRjBGMEYwIiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjY0IiBjeT0iNjgiIHI9IjgiIGZpbGw9IiNGMEYwRjAiLz4KPC9zdmc+Cg==" />
+  <text x="600.0" y="210" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" letter-spacing="0.2" fill="#BF4800">Linux app</text>
+  <text x="600.0" y="282" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="68" font-weight="600" letter-spacing="-1.4" fill="#1D1D1F">tuf-controls</text>
+  <text x="600.0" y="334" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="32" font-weight="400" letter-spacing="-0.4" fill="#1D1D1F">Your ASUS laptop, under control.</text>
+  <text x="600.0" y="376" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" letter-spacing="-0.1" fill="#6E6E73">Performance modes, battery limits and RGB, on Wayland and X11.</text>
 </svg>
