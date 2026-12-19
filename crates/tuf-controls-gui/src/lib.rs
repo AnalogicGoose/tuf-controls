@@ -1,6 +1,9 @@
 pub mod autostart;
+pub mod glass_engine;
+pub mod glass_widget;
 pub mod hotkey;
 pub mod icon;
+pub mod settings;
 pub mod state;
 pub mod theme;
 pub mod tray;
@@ -31,6 +34,9 @@ pub use crate::state::GuiOptions;
 
 /// Launch the cross-DE `iced` desktop GUI and optional `ksni` system tray.
 pub fn run(options: GuiOptions) -> Result<(), HardwareError> {
+    // Must run before Tokio or iced spawn threads so libglvnd never loads NVIDIA EGL
+    // on hybrid laptops when the user enables Liquid Glass mode.
+    glass_engine::pin_mesa_egl_if_hybrid();
     icon::ensure_xdg_desktop_entry();
 
     iced::daemon(move || boot(options), update, view::view)
@@ -57,14 +63,14 @@ fn title(state: &GuiState, _window: window::Id) -> String {
     }
 }
 
-fn theme(_state: &GuiState, _window: window::Id) -> Theme {
-    theme::app_theme()
+fn theme(state: &GuiState, _window: window::Id) -> Theme {
+    theme::app_theme(&state.settings)
 }
 
 fn dashboard_window_settings() -> window::Settings {
     window::Settings {
-        size: Size::new(400.0, 480.0),
-        min_size: Some(Size::new(370.0, 440.0)),
+        size: Size::new(416.0, 576.0),
+        min_size: Some(Size::new(380.0, 480.0)),
         resizable: true,
         exit_on_close_request: false,
         icon: icon::window_icon(),
@@ -520,7 +526,110 @@ fn update(state: &mut GuiState, message: Message) -> Task<Message> {
             }
         }
 
+        Message::OpenSettings => {
+            state.settings_open = true;
+            Task::none()
+        }
+        Message::CloseSettings => {
+            if let Some(tint) = state.pending_glass_tint.take() {
+                state.settings.glass_tint = tint.clamp(0.0, 1.0);
+                state.settings.glass_profile = None;
+                save_settings(state);
+            }
+            state.settings_open = false;
+            Task::none()
+        }
+        Message::SetUiStyle(style) => {
+            state.settings.ui_style = style;
+            save_settings(state);
+            Task::none()
+        }
+        Message::SetGlassAppearance(appearance) => {
+            state.settings.glass_appearance = appearance;
+            save_settings(state);
+            Task::none()
+        }
+        Message::ApplyGoosicProfile(profile) => {
+            state.pending_glass_tint = None;
+            state.settings.apply_goosic_profile(profile);
+            save_settings(state);
+            Task::none()
+        }
+        Message::SetPanelPreset(preset) => {
+            state.settings.panel_preset = preset;
+            state.settings.glass_profile = None;
+            save_settings(state);
+            Task::none()
+        }
+        Message::SetControlPreset(preset) => {
+            state.settings.control_preset = preset;
+            state.settings.glass_profile = None;
+            save_settings(state);
+            Task::none()
+        }
+        Message::SetGlassTint(tint) => {
+            state.pending_glass_tint = None;
+            state.settings.glass_tint = tint.clamp(0.0, 1.0);
+            state.settings.glass_profile = None;
+            save_settings(state);
+            Task::none()
+        }
+        Message::GlassTintChanged(tint) => {
+            state.pending_glass_tint = Some(tint.clamp(0.0, 1.0));
+            Task::none()
+        }
+        Message::GlassTintReleased => {
+            if let Some(tint) = state.pending_glass_tint.take() {
+                state.settings.glass_tint = tint;
+                state.settings.glass_profile = None;
+                save_settings(state);
+            }
+            Task::none()
+        }
+        Message::SetBackdropStyle(backdrop) => {
+            state.settings.backdrop = backdrop;
+            save_settings(state);
+            Task::none()
+        }
+        Message::ToggleOpticalRefraction(enabled) => {
+            state.settings.optical_refraction = enabled;
+            save_settings(state);
+            Task::none()
+        }
+        Message::ToggleReducedTransparency(enabled) => {
+            state.settings.reduced_transparency = enabled;
+            save_settings(state);
+            Task::none()
+        }
+        Message::OpenUpdatesFromSettings => {
+            state.settings_open = false;
+            if state.available_update.is_some() {
+                update(state, Message::OpenUpdateModal)
+            } else {
+                update(state, Message::CheckForUpdates { manual: true })
+            }
+        }
+        Message::RequestRebootFromSettings => {
+            state.settings_open = false;
+            update(
+                state,
+                Message::RequestRebootModal("Manual system reboot requested.".to_string()),
+            )
+        }
+        Message::ResetGuiSettings => {
+            state.pending_glass_tint = None;
+            state.settings = settings::GuiSettings::default();
+            save_settings(state);
+            Task::none()
+        }
+
         Message::KeyPressed(event) => handle_key_event(state, event),
+    }
+}
+
+fn save_settings(state: &mut GuiState) {
+    if let Err(err) = state.settings.save() {
+        state.set_toast(ToastKind::Error, format!("Settings save error: {err}"));
     }
 }
 
@@ -546,6 +655,11 @@ fn handle_tray_command(state: &mut GuiState, cmd: TrayCommand) -> Task<Message> 
         TrayCommand::SetProfile(target) => update(state, Message::SetProfile(target)),
         TrayCommand::SetGpuMode(target) => update(state, Message::SetGpuMode(target)),
         TrayCommand::SetBatteryLimit(limit) => update(state, Message::SetBatteryLimit(limit)),
+        TrayCommand::OpenSettings => {
+            state.settings_open = true;
+            let open_task = open_dashboard(state);
+            Task::batch([open_task, sync_tray_task(state)])
+        }
         TrayCommand::CheckForUpdates => {
             let open_task = open_dashboard(state);
             let update_task = if state.available_update.is_some() {
@@ -683,6 +797,20 @@ fn handle_key_event(state: &mut GuiState, event: keyboard::Event) -> Task<Messag
         }
     }
 
+    if state.settings_open {
+        if matches!(key, Key::Named(keyboard::key::Named::Escape)) {
+            return update(state, Message::CloseSettings);
+        }
+        return Task::none();
+    }
+
+    if modifiers.contains(Modifiers::CTRL)
+        && let Key::Character(c) = &key
+        && c == ","
+    {
+        return update(state, Message::OpenSettings);
+    }
+
     match key {
         Key::Named(keyboard::key::Named::Escape) => {
             if state.tray_active {
@@ -723,6 +851,7 @@ fn handle_key_event(state: &mut GuiState, event: keyboard::Event) -> Task<Messag
             "[" => update(state, Message::AdjustKbdBrightness(-1)),
             "]" => update(state, Message::AdjustKbdBrightness(1)),
             "g" => update(state, Message::CycleRgbColor),
+            "," => update(state, Message::OpenSettings),
             _ => Task::none(),
         },
         _ => Task::none(),

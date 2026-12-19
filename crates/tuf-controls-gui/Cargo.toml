@@ -13,8 +13,12 @@ path = "src/main.rs"
 
 [dependencies]
 clap = { version = "4.6", features = ["derive"] }
-iced = { version = "0.14", default-features = false, features = ["tiny-skia", "crisp", "svg", "tokio", "x11", "wayland"] }
+iced = { version = "0.14", default-features = false, features = ["tiny-skia", "crisp", "svg", "image-without-codecs", "advanced", "tokio", "x11", "wayland"] }
 ksni = "0.3"
+libloading = "0.8"
 resvg = { version = "0.45", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "v0.1.0" }
 tokio = { version = "1", features = ["rt", "sync", "signal", "time"] }
 tuf-controls-core = { path = "../tuf-controls-core" }

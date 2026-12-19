@@ -1,6 +1,7 @@
 use std::fmt;
 use std::fs;
 use std::path::Path;
+use std::sync::Arc;
 
 use iced::window;
 use tuf_controls_core::battery::{self, BatteryInfo, MAX_CHARGE_LIMIT, MIN_CHARGE_LIMIT};
@@ -9,6 +10,12 @@ use tuf_controls_core::keyboard::{self, KeyboardStatus, RgbColor, RgbMode, RgbSp
 use tuf_controls_core::profile::{self, PerformanceProfile};
 use tuf_controls_core::sensors::{self, SensorSnapshot};
 use tuf_controls_core::update::{InstallOutcome, ReleaseInfo, SemVer, UpdateStatus};
+
+use crate::glass_engine::GlassEngine;
+use crate::settings::{
+    GlassAppearance, GlassBackdropStyle, GlassPresetChoice, GoosicGlassProfile, GuiSettings,
+    UiStyle,
+};
 
 pub const DMI_PRODUCT_NAME_PATH: &str = "/sys/devices/virtual/dmi/id/product_name";
 
@@ -198,6 +205,7 @@ pub enum TrayCommand {
     SetProfile(PerformanceProfile),
     SetGpuMode(GpuMode),
     SetBatteryLimit(u8),
+    OpenSettings,
     CheckForUpdates,
     RequestReboot,
     Quit,
@@ -278,6 +286,23 @@ pub enum Message {
     ToggleRunOnStartup(bool),
     HotkeyToggleWindow,
 
+    OpenSettings,
+    CloseSettings,
+    SetUiStyle(UiStyle),
+    SetGlassAppearance(GlassAppearance),
+    ApplyGoosicProfile(GoosicGlassProfile),
+    SetPanelPreset(GlassPresetChoice),
+    SetControlPreset(GlassPresetChoice),
+    SetGlassTint(f32),
+    GlassTintChanged(f32),
+    GlassTintReleased,
+    SetBackdropStyle(GlassBackdropStyle),
+    ToggleOpticalRefraction(bool),
+    ToggleReducedTransparency(bool),
+    OpenUpdatesFromSettings,
+    RequestRebootFromSettings,
+    ResetGuiSettings,
+
     KeyPressed(iced::keyboard::Event),
 }
 
@@ -300,6 +325,10 @@ pub struct GuiState {
     pub color_picker_open: bool,
     pub swatch_index: usize,
     pub last_rgb: Option<RgbState>,
+    pub settings: GuiSettings,
+    pub settings_open: bool,
+    pub pending_glass_tint: Option<f32>,
+    pub glass_engine: Arc<GlassEngine>,
     pub quitting: bool,
 }
 
@@ -324,6 +353,10 @@ impl GuiState {
             color_picker_open: false,
             swatch_index: 0,
             last_rgb: None,
+            settings: GuiSettings::load(),
+            settings_open: false,
+            pending_glass_tint: None,
+            glass_engine: Arc::new(GlassEngine::new()),
             quitting: false,
         }
     }

@@ -192,6 +192,12 @@ impl ksni::Tray for TufTray {
             .into(),
             MenuItem::Separator,
             StandardItem {
+                label: "Settings...".into(),
+                activate: Box::new(|this: &mut Self| this.send(TrayCommand::OpenSettings)),
+                ..Default::default()
+            }
+            .into(),
+            StandardItem {
                 label: match &self.summary.available_update {
                     Some(v) => format!("Update Available (v{v})..."),
                     None => "Check for Updates".to_string(),

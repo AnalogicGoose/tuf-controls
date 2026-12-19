@@ -12,3 +12,6 @@ version = "0.1.2"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/AnalogicGoose/tuf-controls"
+
+[profile.dev.package."*"]
+opt-level = 2
