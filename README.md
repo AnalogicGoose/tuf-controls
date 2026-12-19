@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AnalogicGoose/tuf-controls/releases/tag/v0.1.2"><img src="https://img.shields.io/github/v/release/AnalogicGoose/tuf-controls?style=flat-square&color=45A7F5" alt="Latest Release"></a>
-  <a href="https://github.com/AnalogicGoose/tuf-controls/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AnalogicGoose/tuf-controls/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status"></a>
-  <img src="https://img.shields.io/badge/license-MIT-66C28A?style=flat-square" alt="License: MIT">
-  <img src="https://img.shields.io/badge/platform-Linux%20(Wayland%20%26%20X11)-E6A94D?style=flat-square" alt="Platform: Linux Wayland & X11">
-  <img src="https://img.shields.io/badge/rust-2024%20edition-orange?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024">
+  <a href="https://github.com/AnalogicGoose/tuf-controls/releases/tag/v0.1.2"><img src="https://img.shields.io/github/v/release/AnalogicGoose/tuf-controls?style=flat&labelColor=1D1D1F&color=0071E3" alt="Latest Release"></a>
+  <a href="https://github.com/AnalogicGoose/tuf-controls/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AnalogicGoose/tuf-controls/ci.yml?branch=main&label=CI&style=flat&labelColor=1D1D1F" alt="CI Status"></a>
+  <img src="https://img.shields.io/badge/license-MIT-66C28A?style=flat&labelColor=1D1D1F&color=0071E3" alt="License: MIT">
+  <img src="https://img.shields.io/badge/platform-Linux%20(Wayland%20%26%20X11)-E6A94D?style=flat&labelColor=1D1D1F&color=0071E3" alt="Platform: Linux Wayland & X11">
+  <img src="https://img.shields.io/badge/rust-2024%20edition-orange?logo=rust&logoColor=white&style=flat&labelColor=1D1D1F&color=0071E3" alt="Rust 2024">
 </p>
 
 <p align="center">
