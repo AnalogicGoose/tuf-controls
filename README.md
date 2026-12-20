@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.svg">
-    <img src="assets/banner-dark.svg" alt="tuf-controls — ASUS laptop control for Linux" width="100%">
+    <img src="assets/banner-light.svg" alt="tuf-controls — ASUS laptop control for Linux" width="100%">
   </picture>
 </p>
 
@@ -13,9 +13,9 @@
 <p align="center">
   <a href="https://github.com/AnalogicGoose/tuf-controls/releases/tag/v0.1.2"><img src="https://img.shields.io/github/v/release/AnalogicGoose/tuf-controls?style=flat&labelColor=1D1D1F&color=0071E3" alt="Latest Release"></a>
   <a href="https://github.com/AnalogicGoose/tuf-controls/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AnalogicGoose/tuf-controls/ci.yml?branch=main&label=CI&style=flat&labelColor=1D1D1F" alt="CI Status"></a>
-  <img src="https://img.shields.io/badge/license-MIT-66C28A?style=flat&labelColor=1D1D1F&color=0071E3" alt="License: MIT">
-  <img src="https://img.shields.io/badge/platform-Linux%20(Wayland%20%26%20X11)-E6A94D?style=flat&labelColor=1D1D1F&color=0071E3" alt="Platform: Linux Wayland & X11">
-  <img src="https://img.shields.io/badge/rust-2024%20edition-orange?logo=rust&logoColor=white&style=flat&labelColor=1D1D1F&color=0071E3" alt="Rust 2024">
+  <img src="https://img.shields.io/badge/license-MIT-0071E3?style=flat&labelColor=1D1D1F&color=0071E3" alt="License: MIT">
+  <img src="https://img.shields.io/badge/platform-Linux%20(Wayland%20%26%20X11)-0071E3?style=flat&labelColor=1D1D1F&color=0071E3" alt="Platform: Linux Wayland & X11">
+  <img src="https://img.shields.io/badge/rust-2024%20edition-0071E3?logo=rust&logoColor=white&style=flat&labelColor=1D1D1F&color=0071E3" alt="Rust 2024">
 </p>
 
 <p align="center">
@@ -36,7 +36,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/showcase-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="assets/showcase-light.svg">
-    <img src="assets/showcase-dark.svg" alt="tuf-controls Desktop GUI and CLI preview" width="100%">
+    <img src="assets/showcase-light.svg" alt="tuf-controls Desktop GUI and CLI preview" width="100%">
   </picture>
 </p>
 
@@ -57,21 +57,21 @@ Switching performance modes, capping your battery at 80%, toggling keyboard RGB,
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>🖥️ Desktop GUI + Tray (<code>tuf-controls-gui</code>)</h3>
+      <h3>Desktop GUI + Tray (<code>tuf-controls-gui</code>)</h3>
       Compact G-Helper-style dark window powered by <code>iced 0.14</code> with the <strong>CPU-only <code>tiny-skia</code> renderer</strong> (<code>wgpu</code> is excluded at compile time). Pairs with a <code>ksni</code> StatusNotifierItem tray icon, falls back to a standalone window when no tray host exists (e.g. stock GNOME), and includes a <strong>Run on Startup</strong> toggle.
     </td>
     <td width="50%" valign="top">
-      <h3>⌨️ Interactive TUI (<code>tuf-controls tui</code>)</h3>
+      <h3>Interactive TUI (<code>tuf-controls tui</code>)</h3>
       Stacked-card dark terminal dashboard built with <code>ratatui 0.30</code> featuring 1-second live telemetry, glowing active tiles, battery limit slider, RGB preset cycling with live color swatch, and exclusive reboot/update confirmation modals.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>⚡ Scriptable CLI (<code>tuf-controls</code>)</h3>
+      <h3>Scriptable CLI (<code>tuf-controls</code>)</h3>
       Clean, styled <code>clap</code> subcommands for dotfiles, shell scripts, and keybindings: <code>status</code>, <code>profile</code>, <code>battery</code>, <code>gpu</code>, <code>mux</code>, <code>kbd</code>, <code>reboot</code>, and <code>update</code> — with TTY-safe <code>[y/N]</code> prompts.
     </td>
     <td width="50%" valign="top">
-      <h3>🦀 Single Rust Core (<code>tuf-controls-core</code>)</h3>
+      <h3>Single Rust Core (<code>tuf-controls-core</code>)</h3>
       Every shell asks; the core decides. Owns dynamic <code>sysfs</code> / <code>hwmon</code> / PCI / <code>power_supply</code> / <code>asusd</code> discovery, GPU transition guardrails, D-Bus sync, and install-method-aware updates. Zero hardcoded <code>hwmon5</code> or <code>BAT0</code> paths.
     </td>
   </tr>
